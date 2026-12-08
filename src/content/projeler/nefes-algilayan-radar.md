@@ -5,8 +5,8 @@ tarih: 2026-12-08
 yazar: refe
 durum: fikir
 motif: radar
-oneCikan: true
-sira: 3
+oneCikan: false
+sira: 6
 etiketler: [RF, radar, sinyal işleme]
 ---
 

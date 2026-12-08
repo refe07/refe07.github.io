@@ -42,7 +42,14 @@
         return;
       }
       if (hedef instanceof HTMLImageElement && hedef.closest('.prose')) {
-        ac(hedef.currentSrc || hedef.src, hedef.alt);
+        // Görsel büyük bir dosyaya link verilmişse (ör. şemanın SVG'si) o dosyayı aç
+        const link = hedef.closest('a');
+        if (link && /\.(svg|png|jpe?g|webp|avif)$/i.test(link.pathname)) {
+          e.preventDefault();
+          ac(link.href, hedef.alt);
+          return;
+        }
+        if (!link) ac(hedef.currentSrc || hedef.src, hedef.alt);
       }
     });
 

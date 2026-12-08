@@ -2,7 +2,7 @@
 // Kapak görseli olmayan projeler için çizilen sade motifler.
 // Hepsi derleme sırasında SVG olarak üretilir; sayfaya JavaScript gitmez.
 interface Props {
-  tur: 'denge' | 'grafik' | 'radar' | 'devre';
+  tur: 'denge' | 'grafik' | 'radar' | 'devre' | 'arac';
 }
 const { tur } = Astro.props;
 
@@ -98,6 +98,23 @@ const nefes = yol(
         ))}
         <path class="ince" d="M228 125H372" stroke-dasharray="2 6" />
         <path class="vurgu-kalin" d={nefes} />
+      </g>
+    )
+  }
+  {
+    tur === 'arac' && (
+      <g>
+        <path class="ince" d="M30 214H370" stroke-dasharray="2 6" />
+        <rect class="govde" x="96" y="96" width="208" height="62" rx="8" />
+        <rect class="ince" x="118" y="110" width="64" height="34" rx="4" />
+        <path class="govde" d="M262 96V70h22" />
+        <circle class="vurgu-kalin" cx="290" cy="70" r="5" />
+        <rect class="govde" x="78" y="160" width="244" height="50" rx="25" />
+        {[110, 160, 200, 240, 290].map((x) => (
+          <circle class="ince" cx={x} cy="185" r={x === 110 || x === 290 ? 18 : 10} />
+        ))}
+        <path class="vurgu-cizgi" d="M200 127h60l10-10h26" />
+        <path class="vurgu-cizgi" d="M200 127h-14" />
       </g>
     )
   }

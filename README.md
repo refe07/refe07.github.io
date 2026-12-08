@@ -23,6 +23,7 @@ Tarayıcıda **http://localhost:4321** adresini aç. Dosyalarda bir şey değiş
 | `npm run dev` | Geliştirme sunucusunu başlatır |
 | `npm run build` | Siteyi `dist/` klasörüne derler. Yazılarda hata varsa burada görünür |
 | `npm run preview` | Derlenmiş siteyi yerelde gösterir |
+| `npm run oyun` | `../devre_kapat/devre_kapat.html` dosyasındaki oyunu siteye aktarır (`public/oyun/devre-kapat/`) |
 
 ## 2. Yeni yazı ekleme
 
@@ -43,6 +44,7 @@ Her klasörde `sablon-...md` adlı örnek bir dosya var. Kopyala, adını deği�
 - Görselli yazılar için klasör aç: `src/content/lab/555-zamanlayici/index.md` ve görselleri aynı klasöre koy.
 - Bir projeyi ana sayfada öne çıkarmak için `oneCikan: true` yaz. Sırasını `sira: 1` belirler.
 - Yazıyı gizlemek için `taslak: true` yaz.
+- Çok büyük şemalar (ör. KiCad'den 2 MB'lık SVG) sayfayı yavaşlatır. Sayfaya hafif bir PNG önizleme koy, net SVG'yi `public/dosyalar/` içine at ve önizlemeyi ona bağla: `[![açıklama](./sema-onizleme.png)](/dosyalar/sema.svg)`. Tıklayınca SVG büyütme penceresinde açılır.
 - Şablon yazılar (`sablon-...md`) şu an sitede görünüyor. Gerçek yazıların gelince onları silebilir ya da `taslak: true` yapabilirsin.
 
 ## 3. GitHub'a yükleme (ilk sefer)

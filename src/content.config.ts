@@ -23,12 +23,20 @@ const projeler = defineCollection({
       durum: z.enum(['fikir', 'devam-ediyor', 'tamamlandi']),
       kapak: image().optional(),
       kapakAlt: z.string().optional(),
+      // kapla: kartı doldurur (fotoğraflar için). sigdir: kırpmadan sığdırır (şeffaf 3D render'lar için)
+      kapakDuzen: z.enum(['kapla', 'sigdir']).default('kapla'),
       // Kapak görseli yoksa kartta çizilecek motif
-      motif: z.enum(['denge', 'grafik', 'radar', 'devre']).default('devre'),
+      motif: z.enum(['denge', 'grafik', 'radar', 'devre', 'arac']).default('devre'),
       oneCikan: z.boolean().default(false),
       sira: z.number().default(99),
       baglantilar: z
-        .array(z.object({ ad: z.string(), url: z.url() }))
+        .array(
+          z.object({
+            ad: z.string(),
+            // Tam adres (https://...) ya da site içi yol (/oyun/...)
+            url: z.string().refine((u) => u.startsWith('/') || URL.canParse(u), 'Geçerli bir adres ya da / ile başlayan yol olmalı'),
+          }),
+        )
         .default([]),
     }),
 });

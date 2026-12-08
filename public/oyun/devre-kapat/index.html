@@ -1,0 +1,1873 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Devre Kapat · refedamlamaz</title>
+<meta name="description" content="Pilden lambaya yol kur, devreyi kapat. Elektronik temalı bir bulmaca oyunu.">
+<meta name="theme-color" content="#08241b">
+<link rel="icon" type="image/png" href="simge.png">
+<link rel="apple-touch-icon" href="simge.png">
+<style>
+@font-face{font-family:'Inter';font-style:normal;font-display:swap;font-weight:100 900;src:url(fonts/inter-latin-wght-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:'Inter';font-style:normal;font-display:swap;font-weight:100 900;src:url(fonts/inter-latin-ext-wght-normal.woff2) format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+html{background:var(--mask-deep, #08241b)}
+body{margin:0;overscroll-behavior:none;-webkit-tap-highlight-color:transparent}
+</style>
+<style>
+/* Layout: one screen, no scrolling, in the manner of an iOS app. Title with sound + info buttons, grouped stat card, goal card, board + tray sized to the remaining height.
+   "How to play" and the restart options live in a bottom sheet behind the info button.
+   Colors stay the solder-mask palette; type is the system face (SF on Apple devices, Inter elsewhere). Single dark theme on purpose. */
+:root{
+  --mask:#0f3a2d;       /* solder mask: cards, tray */
+  --mask-deep:#08241b;  /* page */
+  --mask-hi:#175340;    /* part plates */
+  --copper:#c98a4c;     /* unpowered trace */
+  --live:#ffd77d;       /* powered trace, primary action */
+  --gold:#d8b25a;       /* battery */
+  --silk:#e8efe4;       /* primary text */
+  --muted:#8db5a2;      /* secondary text */
+  --fuse:#ff9b8a;       /* fuse element, destructive actions */
+  --sep:rgba(232,239,228,.09);
+  --fill:rgba(232,239,228,.08);
+  --sans:-apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Segoe UI", system-ui, sans-serif;
+  --display:-apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", "Segoe UI", system-ui, sans-serif;
+  --rounded:ui-rounded, "SF Pro Rounded", -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", sans-serif;
+  color-scheme:dark;
+}
+body{
+  background:var(--mask-deep); color:var(--silk); font-family:var(--sans);
+  -webkit-font-smoothing:antialiased; -moz-osx-font-smoothing:grayscale;
+  padding-left:max(16px, env(safe-area-inset-left, 0px));
+  padding-right:max(16px, env(safe-area-inset-right, 0px));
+  padding-block:14px 16px;
+}
+.wrap{max-width:460px; margin:0 auto; display:flex; flex-direction:column; gap:10px}
+header{display:flex; align-items:center; justify-content:space-between; gap:12px}
+h1{font-family:var(--display); font-weight:700; font-size:clamp(22px, 7vw, 30px); line-height:1.05; letter-spacing:-.025em; margin:0; min-width:0; text-wrap:balance}
+.goal-l{display:flex; flex-direction:column; gap:1px; min-width:0}
+.goal-row .goal-l .cap{font-family:var(--sans); font-size:13px; font-weight:500; color:var(--muted)}
+.sheet-bg{position:fixed; inset:0; z-index:50; display:flex; align-items:flex-end; justify-content:center; background:color-mix(in srgb, var(--mask-deep) 65%, transparent); -webkit-backdrop-filter:blur(10px); backdrop-filter:blur(10px)}
+.sheet-bg[hidden]{display:none}
+.sheet{background:var(--mask-deep); width:100%; max-width:480px; max-height:88vh; overflow:auto; border-radius:22px 22px 0 0; display:flex; flex-direction:column; gap:14px;
+  padding:18px max(16px, env(safe-area-inset-right, 0px)) calc(20px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px));
+  box-shadow:0 -10px 40px rgba(0,0,0,.35); animation:sheetUp .28s cubic-bezier(.2,.8,.2,1)}
+.sheet > *{flex-shrink:0}   /* tall content scrolls inside the sheet instead of squashing the groups into each other */
+@keyframes sheetUp{from{transform:translateY(40px); opacity:0}to{transform:none; opacity:1}}
+@media (prefers-reduced-motion: reduce){.sheet{animation:none}}
+.sheet-head{display:flex; justify-content:space-between; align-items:center; gap:12px}
+.sheet-head h2{font-family:var(--display); font-size:22px; font-weight:700; letter-spacing:-.02em; margin:0}
+.sheet-head .link{font-size:17px}
+.menu{display:flex; flex-direction:column; overflow:hidden}
+.row-btn{background:none; color:var(--silk); border-radius:0; text-align:left; font-weight:500; padding:14px 16px; position:relative}
+.row-btn + .row-btn::before{content:""; position:absolute; top:0; left:16px; right:0; height:1px; background:var(--sep)}
+.row-btn:active{transform:none; background:var(--fill)}
+.row-btn.danger{color:var(--fuse)}
+.row-btn.danger.armed{background:rgba(255,155,138,.12); font-weight:600}
+.sheet-sub{font-family:var(--display); font-size:17px; font-weight:700; letter-spacing:-.015em; margin:4px 4px -6px}
+.sheet-note{margin:-6px 4px 0; font-size:13px; color:var(--muted); line-height:1.4}
+.sheet-note[hidden]{display:none}
+.group{background:var(--mask); border-radius:18px}
+.stats{display:grid; grid-template-columns:repeat(3,1fr)}
+.stats > div{padding:12px 16px; display:flex; flex-direction:column; gap:2px; min-width:0}
+.stats > div + div{border-left:1px solid var(--sep)}
+.cap{font-size:13px; font-weight:500; color:var(--muted); letter-spacing:-.005em}
+.stats b{font-family:var(--rounded); font-size:26px; font-weight:700; letter-spacing:-.02em; font-variant-numeric:tabular-nums}
+.hearts{display:flex !important; gap:4px; align-items:center; height:31px}
+.hearts svg{width:21px; height:21px; transition:fill .25s, transform .25s}
+.hearts .on{fill:var(--live)}
+.hearts .off{fill:var(--fill)}
+.hearts.hit svg{animation:hit .5s ease}
+@keyframes hit{20%{transform:translateX(-3px) scale(1.15)}45%{transform:translateX(3px)}70%{transform:translateX(-2px)}100%{transform:none}}
+@media (prefers-reduced-motion: reduce){.hearts.hit svg{animation:none}}
+.goal{padding:12px 16px 14px; display:flex; flex-direction:column; gap:10px}
+.goal-row{display:flex; justify-content:space-between; align-items:baseline; gap:12px}
+.goal-row strong{font-size:17px; font-weight:600; letter-spacing:-.015em}
+.goal-row > span{font-family:var(--rounded); font-size:15px; font-weight:600; color:var(--muted); font-variant-numeric:tabular-nums}
+.pips{display:flex; gap:4px}
+.pip{flex:1; height:6px; border-radius:3px; background:var(--fill); transition:background .25s, box-shadow .25s}
+.pip.on{background:var(--live); box-shadow:0 0 10px rgba(255,215,125,.45)}
+.stage{position:relative}
+canvas{display:block; margin:0 auto; touch-action:none; user-select:none; -webkit-user-select:none; cursor:grab}
+.over{position:absolute; inset:0; display:flex; align-items:center; justify-content:center; background:color-mix(in srgb, var(--mask-deep) 58%, transparent); -webkit-backdrop-filter:blur(14px); backdrop-filter:blur(14px); border-radius:18px; padding:16px}
+.over[hidden]{display:none}
+.card{background:var(--mask); border-radius:22px; padding:26px 22px 18px; text-align:center; display:flex; flex-direction:column; gap:6px; align-items:center; width:100%; max-width:300px; box-shadow:0 20px 60px rgba(0,0,0,.35)}
+.card .cap{margin-bottom:2px}
+.card h2{font-family:var(--display); margin:0; font-size:22px; font-weight:700; letter-spacing:-.02em}
+.card p{margin:0; color:var(--muted); font-size:15px; line-height:1.4}
+.card .big{font-family:var(--rounded); font-size:48px; font-weight:800; letter-spacing:-.03em; color:var(--live); font-variant-numeric:tabular-nums; margin:6px 0 10px}
+.btns{display:flex; flex-direction:column; gap:8px; align-items:stretch; width:100%}
+button{font-family:var(--sans); font-weight:600; font-size:17px; letter-spacing:-.015em; background:var(--live); color:var(--mask-deep); border:0; border-radius:999px; padding:13px 20px; cursor:pointer; transition:transform .12s, filter .12s}
+button:active{transform:scale(.97)}
+button:hover{filter:brightness(1.05)}
+button.soft{background:var(--fill); color:var(--silk)}
+button:focus-visible{outline:2px solid var(--silk); outline-offset:3px}
+.rules{margin:0; padding:0; list-style:none}
+.rules li{position:relative; padding:12px 16px}
+.rules li + li::before{content:""; position:absolute; top:0; left:62px; right:0; height:1px; background:var(--sep)}
+.rules .row{display:grid; grid-template-columns:32px 1fr; gap:14px; align-items:center}
+.ico{width:32px; height:32px; border-radius:8px; display:grid; place-items:center; font-family:var(--rounded); font-weight:800; font-size:14px; color:var(--mask-deep)}
+.ico svg{width:18px; height:18px; fill:none; stroke:currentColor; stroke-width:2.2; stroke-linecap:round; stroke-linejoin:round}
+.rules b{display:block; font-size:16px; font-weight:600; letter-spacing:-.015em}
+.rules span{display:block; font-size:14px; line-height:1.4; color:var(--muted); margin-top:1px}
+.hdr-r{display:flex; align-items:center; gap:8px}
+.icon-btn{width:34px; height:34px; padding:0; border-radius:50%; background:var(--fill); color:var(--silk); display:grid; place-items:center}
+.icon-btn svg{width:18px; height:18px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round}
+.coach{padding:12px 16px 14px; display:flex; flex-direction:column; gap:3px; box-shadow:inset 0 0 0 1px rgba(255,215,125,.35)}
+.coach[hidden], .goal[hidden]{display:none}
+.coach-top{display:flex; justify-content:space-between; align-items:center; gap:12px}
+#coachT{font-size:17px; font-weight:600; letter-spacing:-.015em}
+#coachS{font-size:15px; line-height:1.4; color:var(--muted)}
+button.link{background:none; color:var(--live); padding:2px 0; font-size:15px; font-weight:600; border-radius:6px}
+.card .big[hidden]{display:none}
+.card .big{margin:2px 0 4px}
+/* quote shown after each level */
+.quote{margin:6px 0 8px; padding:12px 14px; background:var(--fill); border-radius:14px; text-align:left; width:100%; box-sizing:border-box}
+.quote[hidden]{display:none}
+.quote blockquote{margin:0; font-size:15px; line-height:1.45; color:var(--silk); letter-spacing:-.01em}
+.quote figcaption{margin-top:6px; font-size:13px; line-height:1.35; color:var(--muted); display:flex; flex-direction:column}
+.quote figcaption b{color:var(--silk); font-weight:600}
+@media (max-height: 720px){
+  .card{padding:20px 18px 14px}
+  .card .big{font-size:38px}
+  .quote{padding:10px 12px; margin:4px 0 6px}
+  .quote blockquote{font-size:14px}
+}
+/* home screen */
+.home{position:fixed; inset:0; z-index:40; background:var(--mask-deep); overflow:auto; display:flex; flex-direction:column; align-items:center;
+  padding:calc(var(--safe-area-inset-top, env(safe-area-inset-top, 0px)) + 20px) max(16px, env(safe-area-inset-right, 0px)) calc(var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)) + 20px) max(16px, env(safe-area-inset-left, 0px))}
+.home[hidden]{display:none}
+.home-in{width:100%; max-width:420px; margin:auto 0; display:flex; flex-direction:column; gap:14px}
+.emblem{width:92px; height:92px; align-self:center; filter:drop-shadow(0 10px 28px rgba(255,215,125,.22))}
+.home-title{text-align:center; font-family:var(--display); font-size:34px; font-weight:800; letter-spacing:-.03em; margin:2px 0 0}
+.home-sub{text-align:center; color:var(--muted); font-size:16px; margin:-10px 0 6px}
+.prog{padding:16px; display:flex; flex-direction:column; gap:14px}
+.prog-top{display:flex; justify-content:space-between; align-items:flex-end; gap:12px}
+.prog-top b{display:block; font-family:var(--rounded); font-size:30px; font-weight:800; letter-spacing:-.025em; font-variant-numeric:tabular-nums}
+.size-pill{background:var(--fill); border-radius:999px; padding:5px 11px; font-size:14px; font-weight:600; white-space:nowrap}
+.stgs{display:grid; grid-template-columns:repeat(5, 1fr); gap:6px}
+.stg{display:flex; flex-direction:column; gap:6px; align-items:center; min-width:0}
+.bar{width:100%; height:8px; border-radius:4px; background:var(--fill); overflow:hidden}
+.bar i{display:block; height:100%; background:var(--live); border-radius:4px}
+.stg span{font-size:12px; color:var(--muted); font-variant-numeric:tabular-nums}
+.stg.cur span{color:var(--live); font-weight:700}
+.prog-foot{font-size:14px; color:var(--muted); line-height:1.4; margin-top:-2px}
+.home-btns{display:flex; flex-direction:column; gap:8px; margin-top:4px}
+.art{display:grid; place-items:center; margin:4px 0 2px}
+.art[hidden]{display:none}
+.look{padding:14px 16px; display:flex; flex-direction:column; gap:10px}
+.look-top{display:flex; justify-content:space-between; gap:12px}
+.swatches{display:grid; grid-template-columns:repeat(5, 1fr); gap:4px}
+.sw{background:none; color:var(--silk); padding:4px 0; border-radius:12px; display:flex; flex-direction:column; align-items:center; gap:6px; font-size:12px; font-weight:600; letter-spacing:0; min-width:0}
+.sw:active{transform:scale(.94)}
+.sw .dot{position:relative; width:40px; height:40px; border-radius:50%; display:grid; place-items:center;
+  background:linear-gradient(transparent 44%, var(--copper) 44% 56%, transparent 56%), var(--c); box-shadow:inset 0 0 0 2px var(--h)}
+.sw.sel .dot{box-shadow:inset 0 0 0 2px var(--h), 0 0 0 3px var(--mask), 0 0 0 5px var(--live)}
+.sw.locked{color:var(--muted); font-weight:500}
+.sw.locked .dot{background:var(--c); opacity:.55}
+.sw .lock{width:16px; height:16px; fill:none; stroke:var(--silk); stroke-width:2; stroke-linecap:round}
+.dev{padding:14px 16px; display:flex; flex-direction:column; gap:12px}
+.dev-row{display:flex; align-items:center; gap:10px}
+.dev-row label{flex:1; font-size:16px; font-weight:600}
+.dev-row input{width:78px; font-family:var(--rounded); font-size:17px; font-weight:700; text-align:center; color:var(--silk); background:var(--fill); border:0; border-radius:10px; padding:9px 8px; font-variant-numeric:tabular-nums}
+.dev-row input:focus-visible{outline:2px solid var(--live); outline-offset:1px}
+.dev-row button{padding:9px 18px; font-size:16px}
+.chips{display:flex; flex-wrap:wrap; gap:6px}
+.chip-b{background:var(--fill); color:var(--silk); font-size:14px; font-weight:600; padding:7px 12px}
+.dev-note{margin:0}
+#devMsg:empty{display:none}
+@media (max-height: 780px){
+  .home{padding-top:calc(var(--safe-area-inset-top, env(safe-area-inset-top, 0px)) + 12px); padding-bottom:calc(var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)) + 12px)}
+  .home-in{gap:10px}
+  .emblem{width:64px; height:64px}
+  .home-title{font-size:28px}
+  .home-sub{font-size:15px; margin:-8px 0 2px}
+  .prog{padding:12px 14px; gap:10px}
+  .look{padding:10px 14px; gap:8px}
+  .home-btns{gap:6px; margin-top:0}
+  .home-btns button{padding-block:11px}
+}
+.lang-link{align-self:center; font-size:15px; padding:6px 10px; color:var(--muted)}
+.sw-l{white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:100%}
+</style>
+
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1 data-i18n="title">Devre Kapat</h1>
+    <div class="hdr-r">
+      <button class="icon-btn" id="homeBtn" type="button" aria-label="Ana ekran" data-i18n-aria="menu.home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 11 12 4l8.5 7"/><path d="M5.5 9.5V20h13V9.5"/><path d="M10 20v-5.5h4V20"/></svg></button>
+      <button class="icon-btn" id="mute" type="button" aria-label="Sesi kapat"></button>
+      <button class="icon-btn" id="info" type="button" aria-label="Nasıl oynanır ve seçenekler" data-i18n-aria="aria.info"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.2"/><path d="M12 11v5.5"/><circle cx="12" cy="7.6" r=".6" style="fill:currentColor"/></svg></button>
+    </div>
+  </header>
+
+  <div class="group stats" aria-live="polite">
+    <div><span class="cap" data-i18n="cap.score">Skor</span><b id="score">0</b></div>
+    <div><span class="cap" data-i18n="cap.best">En iyi</span><b id="best">0</b></div>
+    <div><span class="cap" data-i18n="cap.lives">Can</span><b id="lives" class="hearts" aria-label="3 can"></b></div>
+  </div>
+
+  <div class="group goal" id="goalCard">
+    <div class="goal-row">
+      <div class="goal-l"><span class="cap" id="lvlCap">Bölüm 1 · 4×4</span><strong id="goalLbl">2 lamba yak</strong></div>
+      <span id="goalTxt">0 / 2</span>
+    </div>
+    <div class="pips" id="pips"></div>
+  </div>
+
+  <div class="group coach" id="coach" hidden>
+    <div class="coach-top"><span class="cap" id="coachStep">Öğretici · 1/2</span><button class="link" id="skipTut" type="button" data-i18n="skip">Geç</button></div>
+    <strong id="coachT"></strong>
+    <span id="coachS"></span>
+  </div>
+
+  <div class="stage" id="stage">
+    <canvas id="cv" aria-label="Devre Kapat oyun tahtası" data-i18n-aria="aria.board"></canvas>
+    <div class="over" id="over" hidden>
+      <div class="card">
+        <span class="cap" id="ovTag">Bölüm 1</span>
+        <h2 id="ovTitle">Bölüm tamamlandı</h2>
+        <div class="art" id="ovArt" hidden></div>
+        <p id="ovText"></p>
+        <div class="big" id="ovBig">0</div>
+        <figure class="quote" id="ovQuote" hidden>
+          <blockquote id="ovQ"></blockquote>
+          <figcaption><b id="ovWho"></b><span id="ovSrc"></span></figcaption>
+        </figure>
+        <div class="btns">
+          <button id="ovMain" type="button">Devam et</button>
+          <button class="soft" id="ovAlt" type="button" hidden>Baştan başla</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="sheet-bg" id="sheet" hidden>
+    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetT">
+      <div class="sheet-head"><h2 id="sheetT" data-i18n="menuTitle">Menü</h2><button class="link" id="sheetClose" type="button" data-i18n="done">Bitti</button></div>
+      <div class="group menu">
+        <button class="row-btn" id="toHome" type="button" data-i18n="menu.home">Ana ekran</button>
+        <button class="row-btn" id="replayTut" type="button" data-i18n="menu.tut">Öğreticiyi tekrar oynat</button>
+        <button class="row-btn" id="restart" type="button" data-i18n="menu.restart">Bölümü yeniden başlat</button>
+        <button class="row-btn" id="langRow" type="button" data-i18n="menu.lang">Dil: Türkçe</button>
+        <button class="row-btn danger" id="fromOne" type="button" data-i18n="menu.fromOne">Baştan başla</button>
+      </div>
+      <p class="sheet-note" id="fromOneNote" hidden data-i18n="menu.fromOneNote">Tüm bölüm ilerlemen ve skorun sıfırlanır. Onaylamak için tekrar dokun.</p>
+      <h3 class="sheet-sub" data-i18n="howto">Nasıl oynanır</h3>
+  <ul class="group rules">
+    <li><div class="row"><div class="ico" style="background:var(--copper)"><svg viewBox="0 0 24 24"><path d="M12 3v18M3 12h18M12 3 9 6M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3"/></svg></div><div><b data-i18n="r1t">Sürükle ve bırak</b><span data-i18n="r1d">Parça, bıraktığın yere en iyi oturan yöne kendisi döner. İstersen dokunup sen de döndürebilirsin.</span></div></div></li>
+    <li><div class="row"><div class="ico" style="background:var(--live)"><svg viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg></div><div><b data-i18n="r2t">Devreyi kapat</b><span data-i18n="r2d">Pilden lambaya kesintisiz bir yol kur. Devre kapanınca bağlı parçalar silinir.</span></div></div></li>
+    <li><div class="row"><div class="ico" style="background:var(--gold)">×2</div><div><b data-i18n="r3t">Puanını katla</b><span data-i18n="r3d">Aynı hamlede birden çok lamba yak ya da art arda devre kapat.</span></div></div></li>
+    <li><div class="row"><div class="ico" style="background:var(--silk)"><svg viewBox="0 0 24 24" style="fill:var(--mask-deep);stroke:none"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg></div><div><b data-i18n="r4t">Üç canın var</b><span data-i18n="r4d">Yer kalmazsa bir can gider ve tahta temizlenir. Tahta her 10 bölümde büyür, canlar yenilenir.</span></div></div></li>
+    <li><div class="row"><div class="ico" style="background:var(--mask-hi)"><svg viewBox="0 0 24 24" style="stroke:var(--live)"><path d="M3 12h18"/><path d="M12 3v4M12 17v4" style="stroke:var(--copper)"/><circle cx="12" cy="7.5" r="1.8" style="stroke:var(--copper)"/><circle cx="12" cy="16.5" r="1.8" style="stroke:var(--copper)"/></svg></div><div><b data-i18n="el.via">Köprü</b><span data-i18n="r5d">5. bölümden itibaren gelir. Yatay ve dikey yol aynı karede birbirine değmeden geçer. Bir yol kapanınca köprü diğeri için kalır.</span></div></div></li>
+    <li><div class="row"><div class="ico" style="background:var(--mask-hi)"><svg viewBox="0 0 24 24" style="stroke:var(--fuse)"><rect x="4" y="8.5" width="16" height="7" rx="2"/><path d="M7 12h10"/></svg></div><div><b data-i18n="el.fuse">Sigorta</b><span data-i18n="r6d">12. bölümden itibaren tahtada durur. Devre üstünden kapanırsa atar ve çevresindeki 3×3 alanı temizler.</span></div></div></li>
+    <li><div class="row"><div class="ico" style="background:var(--mask-hi)"><svg viewBox="0 0 24 24" style="stroke:var(--live)"><path d="M2 12h5M17 12h5"/><path d="M7 6.5v11l9-5.5z" style="fill:var(--live)"/><path d="M16.5 6.5v11"/></svg></div><div><b data-i18n="el.diode">Diyot</b><span data-i18n="r7d">22. bölümden itibaren tahtada durur. Akım sadece üçgenden çizgiye doğru geçer. Doğru yönde kullanırsan bonus verir.</span></div></div></li>
+  </ul>
+    </div>
+  </div>
+</div>
+
+<div class="home" id="home" hidden>
+  <div class="home-in">
+    <svg class="emblem" id="emblem" viewBox="0 0 96 96" aria-hidden="true">
+      <rect x="2" y="2" width="92" height="92" rx="24" style="fill:var(--mask-hi)"/>
+      <path d="M30 48h38" style="stroke:var(--live); stroke-width:8"/>
+      <circle cx="28" cy="48" r="14" style="fill:var(--mask-deep); stroke:var(--gold); stroke-width:4.5"/>
+      <path d="M24.5 40v16M31.5 44v8" style="stroke:var(--silk); stroke-width:3.2; stroke-linecap:round"/>
+      <circle cx="68" cy="48" r="14" style="fill:var(--live)"/>
+      <path d="M61.5 41.5l13 13M74.5 41.5l-13 13" style="stroke:var(--mask-deep); stroke-width:3.4; stroke-linecap:round"/>
+    </svg>
+    <h2 class="home-title" data-i18n="title">Devre Kapat</h2>
+    <p class="home-sub" data-i18n="home.sub">Pilden lambaya yol kur, devreyi kapat.</p>
+
+    <div class="group prog">
+      <div class="prog-top">
+        <div><span class="cap" data-i18n="home.where">Kaldığın yer</span><b id="hLevel">Bölüm 1</b></div>
+        <span class="size-pill" id="hSize">4×4 tahta</span>
+      </div>
+      <div class="stgs" id="hStages"></div>
+      <div class="prog-foot" id="hBand"></div>
+    </div>
+
+    <div class="group stats">
+      <div><span class="cap" data-i18n="home.best">En iyi skor</span><b id="hBest">0</b></div>
+      <div><span class="cap" data-i18n="home.done">Biten bölüm</span><b id="hDone">0</b></div>
+      <div><span class="cap" data-i18n="cap.lives">Can</span><b id="hLives" class="hearts"></b></div>
+    </div>
+
+    <div class="group look">
+      <div class="look-top"><span class="cap" data-i18n="home.look">PCB rengi</span><span class="cap" id="lookNote"></span></div>
+      <div class="swatches" id="swatches"></div>
+    </div>
+
+    <div class="home-btns">
+      <button id="hPlay" type="button">Oyna</button>
+      <button class="soft" id="hAlt" type="button">Nasıl oynanır</button>
+      <button class="link lang-link" id="hLang" type="button" data-i18n="home.lang">English</button>
+    </div>
+  </div>
+</div>
+
+<!-- test menu: opened by tapping the home emblem 5 times or with #test in the link; off in release builds -->
+<div class="sheet-bg" id="devSheet" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="devT">
+    <div class="sheet-head"><h2 id="devT" data-i18n="dev.title">Test menüsü</h2><button class="link" id="devClose" type="button" data-i18n="done">Bitti</button></div>
+    <p class="sheet-note dev-note" data-i18n="dev.note">Sadece test sürümünde görünür. Bölüm atlamak ilerlemeni değiştirir.</p>
+    <div class="group dev">
+      <div class="dev-row">
+        <label for="devLv" data-i18n="dev.goLbl">Bölüme git</label>
+        <input id="devLv" type="number" min="1" max="99" inputmode="numeric">
+        <button id="devGo" type="button" data-i18n="dev.go">Git</button>
+      </div>
+      <div class="chips" id="devChips">
+        <button type="button" class="chip-b" data-lv="1">1 · 4×4</button>
+        <button type="button" class="chip-b" data-lv="5">5 · <span data-i18n="el.via">Köprü</span></button>
+        <button type="button" class="chip-b" data-lv="12">12 · <span data-i18n="el.fuse">Sigorta</span></button>
+        <button type="button" class="chip-b" data-lv="22">22 · <span data-i18n="el.diode">Diyot</span></button>
+        <button type="button" class="chip-b" data-lv="31">31 · 7×7</button>
+        <button type="button" class="chip-b" data-lv="41">41 · 8×8</button>
+        <button type="button" class="chip-b" data-lv="50">50</button>
+      </div>
+    </div>
+    <div class="group menu">
+      <button class="row-btn" id="devColors" type="button" data-i18n="dev.colors">Tüm PCB renklerini aç</button>
+      <button class="row-btn" id="devIntro" type="button" data-i18n="dev.intro">Tanıtım kartlarını sıfırla</button>
+      <button class="row-btn" id="devTut" type="button" data-i18n="dev.tut">Öğreticiyi sıfırla</button>
+    </div>
+    <p class="sheet-note dev-note" id="devMsg" aria-live="polite"></p>
+  </div>
+</div>
+
+<script>
+(() => {
+let N = 4;   // board size changes with the level
+const DIRS = [{b:1,dx:0,dy:-1},{b:2,dx:1,dy:0},{b:4,dx:0,dy:1},{b:8,dx:-1,dy:0}];
+const OPP = {1:4, 2:8, 4:1, 8:2};
+const rotM = m => ((m << 1) | (m >> 3)) & 15;
+const rand = n => Math.floor(Math.random() * n);
+const idx = (x, y) => y * N + x;
+const inB = (x, y) => x >= 0 && y >= 0 && x < N && y < N;
+const maskOf = c => (c.t === 'wire' || c.t === 'diode') ? c.m : 15;
+const wait = ms => new Promise(r => setTimeout(r, ms));
+const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* ---------- language: Turkish / English. Default follows the phone, choice is remembered ---------- */
+let lang = 'tr';
+try {
+  lang = localStorage.getItem('devreKapat.lang')
+    || ((navigator.language || 'tr').toLowerCase().startsWith('tr') ? 'tr' : 'en');
+} catch (e) {}
+const STR = {
+  tr: {
+    title:'Devre Kapat', menuTitle:'Menü', 'cap.score':'Skor', 'cap.best':'En iyi', 'cap.lives':'Can', skip:'Geç', howto:'Nasıl oynanır', done:'Bitti',
+    'aria.info':'Nasıl oynanır ve seçenekler', 'aria.board':'Devre Kapat oyun tahtası',
+    lvlCap:(l, n) => 'Bölüm ' + l + ' · ' + n + '×' + n, goal:g => g + ' lamba yak', livesAria:n => n + ' can',
+    mute:'Sesi kapat', unmute:'Sesi aç',
+    r1t:'Sürükle ve bırak', r1d:'Parça, bıraktığın yere en iyi oturan yöne kendisi döner. İstersen dokunup sen de döndürebilirsin.',
+    r2t:'Devreyi kapat', r2d:'Pilden lambaya kesintisiz bir yol kur. Devre kapanınca bağlı parçalar silinir.',
+    r3t:'Puanını katla', r3d:'Aynı hamlede birden çok lamba yak ya da art arda devre kapat.',
+    r4t:'Üç canın var', r4d:'Yer kalmazsa bir can gider ve tahta temizlenir. Tahta her 10 bölümde büyür, canlar yenilenir.',
+    r5d:'5. bölümden itibaren gelir. Yatay ve dikey yol aynı karede birbirine değmeden geçer. Bir yol kapanınca köprü diğeri için kalır.',
+    r6d:'12. bölümden itibaren tahtada durur. Devre üstünden kapanırsa atar ve çevresindeki 3×3 alanı temizler.',
+    r7d:'22. bölümden itibaren tahtada durur. Akım sadece üçgenden çizgiye doğru geçer. Doğru yönde kullanırsan bonus verir.',
+    'el.via':'Köprü', 'el.fuse':'Sigorta', 'el.diode':'Diyot',
+    'menu.home':'Ana ekran', 'menu.tut':'Öğreticiyi tekrar oynat', 'menu.restart':'Bölümü yeniden başlat', 'menu.lang':'Dil: Türkçe',
+    'menu.fromOne':'Baştan başla', 'menu.fromOneYes':'Evet, baştan başla',
+    'menu.fromOneNote':'Tüm bölüm ilerlemen ve skorun sıfırlanır. Onaylamak için tekrar dokun.',
+    'home.sub':'Pilden lambaya yol kur, devreyi kapat.', 'home.where':'Kaldığın yer', 'home.best':'En iyi skor', 'home.done':'Biten bölüm',
+    'home.look':'PCB rengi', 'home.lang':'English',
+    'home.level':l => 'Bölüm ' + l, 'home.size':n => n + '×' + n + ' tahta',
+    'home.band':(n, k) => n + '×' + n + ' tahtada ' + k + '/10 bölüm bitti. ' + (10 - k) + ' bölüm sonra tahta büyüyor.',
+    'home.bandMax':'En büyük tahtadasın. Her bölümde hedef biraz daha büyüyor.',
+    'home.tutStart':'Öğreticiyle başla', 'home.play':'Oyna', 'home.continue':'Devam et', 'home.tutSkip':'Öğreticiyi geç',
+    'th.green':'Yeşil', 'th.black':'Siyah', 'th.blue':'Mavi', 'th.red':'Kırmızı', 'th.purple':'Mor',
+    'sw.at':n => n + '. bölüm', 'sw.aria':(name, n) => name + ', ' + n + '. bölümde açılır', 'sw.count':(a, b) => a + '/' + b + ' açık',
+    'sw.locked':(name, n) => name + ', ' + n + '. bölüme ulaşınca açılır',
+    'card.tag':'Yeni devre elemanı', 'card.ok':'Anladım',
+    'card.via':'Yatay yol köprünün üstünden, dikey yol altından geçer. İki yol birbirine değmez. Yollardan biri kapanınca köprü diğer yol için yerinde kalır.',
+    'card.fuse':'Devreni sigortanın üstünden geçirip kapatırsan sigorta atar ve çevresindeki 3×3 alanı temizler. Sıkıştığında kurtarıcın olur.',
+    'card.diode':'Akım sadece okun yönünde geçer: üçgenden çizgiye doğru. Ters bağlarsan simge kırmızı yanar ve devre kapanmaz. Doğru yönde kullanırsan bonus kazanırsın.',
+    'tut.step':(i, n) => 'Öğretici · ' + i + '/' + n,
+    tut1t:'İlk devreni kur', tut1d:'Parçayı sürükleyip pil ile lambanın arasına bırak.',
+    tut2t:'Yolu uzat', tut2d:'Sarı kablolar pile bağlı. Yolu lambaya kadar götür.',
+    'tut.doneTag':'Öğretici tamam', 'tut.doneTitle':'Hazırsın', 'tut.go':'Oyuna başla',
+    'tut.doneText':'Parça, bıraktığın yere en iyi oturan yöne kendiliğinden döner. Yer kalmazsa bir can gider. Bol şans!',
+    'tag.fuse':'Sigorta attı', 'tag.diodes':n => n > 1 ? n + ' diyot' : 'Diyot', 'tag.lamps':n => n + ' lamba',
+    'tag.streak':n => 'Seri ×' + n, 'tag.chain':'Zincir', 'life.lost':'−1 can', 'life.sub':'Yer kalmadı, tahta temizlendi',
+    'lv.tag':l => 'Bölüm ' + l, 'lv.grows':'Tahta büyüyor', 'lv.done':'Bölüm tamamlandı', 'lv.bonus':b => 'Bölüm bonusu +' + b + '.',
+    'lv.next':n => ' Sıradaki tahta ' + n + '×' + n + '.', 'lv.color':name => ' Yeni PCB rengi açıldı: ' + name + '.', 'lv.continue':'Devam et',
+    'out.title':'Canların bitti', 'out.text':(g, l) => g + ' lambadan ' + l + ' tanesini yaktın. Bölüm 3 canla baştan başlar.',
+    'out.retry':'Tekrar dene', 'out.fromOne':'Baştan başla',
+    'dev.title':'Test menüsü', 'dev.note':'Sadece test sürümünde görünür. Bölüm atlamak ilerlemeni değiştirir.', 'dev.goLbl':'Bölüme git', 'dev.go':'Git',
+    'dev.colors':'Tüm PCB renklerini aç', 'dev.intro':'Tanıtım kartlarını sıfırla', 'dev.tut':'Öğreticiyi sıfırla',
+    'dev.colorsDone':'Bütün PCB renkleri açıldı. Ana ekrandan seçebilirsin.',
+    'dev.introDone':'Tanıtım kartları sıfırlandı. 5., 12. ve 22. bölüme girince yeniden çıkar.',
+    'dev.tutDone':'Öğretici sıfırlandı. Ana ekrandan "Öğreticiyle başla" ile açılır.',
+  },
+  en: {
+    title:'Close the Circuit', menuTitle:'Menu', 'cap.score':'Score', 'cap.best':'Best', 'cap.lives':'Lives', skip:'Skip', howto:'How to play', done:'Done',
+    'aria.info':'How to play and options', 'aria.board':'Close the Circuit game board',
+    lvlCap:(l, n) => 'Level ' + l + ' · ' + n + '×' + n, goal:g => g === 1 ? 'Light 1 lamp' : 'Light ' + g + ' lamps',
+    livesAria:n => n === 1 ? '1 life' : n + ' lives',
+    mute:'Mute', unmute:'Unmute',
+    r1t:'Drag and drop', r1d:'A part turns itself to fit best where you drop it. Tap a part to rotate it yourself.',
+    r2t:'Close the circuit', r2d:'Build an unbroken path from a battery to a lamp. When the circuit closes, every connected part is cleared.',
+    r3t:'Multiply your score', r3d:'Light several lamps in one move, or close circuits move after move.',
+    r4t:'You have three lives', r4d:'If no part fits, you lose a life and the board is cleared. The board grows every 10 levels and your lives refill.',
+    r5d:'Arrives from level 5. A horizontal and a vertical path cross in one square without touching. When one path closes, the bridge stays for the other.',
+    r6d:'On the board from level 12. If a circuit closes through it, it blows and clears the 3×3 area around it.',
+    r7d:'On the board from level 22. Current only flows from the triangle to the bar. Use it the right way round for a bonus.',
+    'el.via':'Bridge', 'el.fuse':'Fuse', 'el.diode':'Diode',
+    'menu.home':'Home', 'menu.tut':'Replay tutorial', 'menu.restart':'Restart level', 'menu.lang':'Language: English',
+    'menu.fromOne':'Start over', 'menu.fromOneYes':'Yes, start over',
+    'menu.fromOneNote':'All your level progress and score will be reset. Tap again to confirm.',
+    'home.sub':'Build a path from battery to lamp and close the circuit.', 'home.where':'Where you left off', 'home.best':'Best score',
+    'home.done':'Levels done', 'home.look':'PCB color', 'home.lang':'Türkçe',
+    'home.level':l => 'Level ' + l, 'home.size':n => n + '×' + n + ' board',
+    'home.band':(n, k) => k + '/10 levels done on the ' + n + '×' + n + ' board. The board grows in ' + (10 - k) + ' levels.',
+    'home.bandMax':'You are on the largest board. The goal grows a little every level.',
+    'home.tutStart':'Start with the tutorial', 'home.play':'Play', 'home.continue':'Continue', 'home.tutSkip':'Skip the tutorial',
+    'th.green':'Green', 'th.black':'Black', 'th.blue':'Blue', 'th.red':'Red', 'th.purple':'Purple',
+    'sw.at':n => 'Level ' + n, 'sw.aria':(name, n) => name + ', unlocks at level ' + n, 'sw.count':(a, b) => a + '/' + b + ' unlocked',
+    'sw.locked':(name, n) => name + ' unlocks at level ' + n,
+    'card.tag':'New component', 'card.ok':'Got it',
+    'card.via':'The horizontal path runs over the bridge and the vertical path runs under it. They never touch. When one path closes, the bridge stays for the other.',
+    'card.fuse':'Close a circuit through the fuse and it blows, clearing the 3×3 area around it. A lifesaver when you are stuck.',
+    'card.diode':'Current only flows the way the arrow points: from the triangle to the bar. Connect it backwards and the symbol turns red and the circuit stays open. Use it the right way round for a bonus.',
+    'tut.step':(i, n) => 'Tutorial · ' + i + '/' + n,
+    tut1t:'Build your first circuit', tut1d:'Drag the part into the gap between the battery and the lamp.',
+    tut2t:'Extend the path', tut2d:'Yellow wires are connected to the battery. Run the path all the way to the lamp.',
+    'tut.doneTag':'Tutorial complete', 'tut.doneTitle':'You are ready', 'tut.go':'Start playing',
+    'tut.doneText':'A part turns itself to fit best where you drop it. If no part fits, you lose a life. Good luck!',
+    'tag.fuse':'Fuse blown', 'tag.diodes':n => n > 1 ? n + ' diodes' : 'Diode', 'tag.lamps':n => n + ' lamps',
+    'tag.streak':n => 'Streak ×' + n, 'tag.chain':'Chain', 'life.lost':'−1 life', 'life.sub':'No room left, board cleared',
+    'lv.tag':l => 'Level ' + l, 'lv.grows':'The board grows', 'lv.done':'Level complete', 'lv.bonus':b => 'Level bonus +' + b + '.',
+    'lv.next':n => ' Next board: ' + n + '×' + n + '.', 'lv.color':name => ' New PCB color unlocked: ' + name + '.', 'lv.continue':'Continue',
+    'out.title':'Out of lives', 'out.text':(g, l) => 'You lit ' + l + ' of ' + g + ' lamps. The level restarts with 3 lives.',
+    'out.retry':'Try again', 'out.fromOne':'Start over',
+    'dev.title':'Test menu', 'dev.note':'Only in the test build. Jumping levels changes your progress.', 'dev.goLbl':'Go to level', 'dev.go':'Go',
+    'dev.colors':'Unlock all PCB colors', 'dev.intro':'Reset component cards', 'dev.tut':'Reset tutorial',
+    'dev.colorsDone':'All PCB colors unlocked. Pick one on the home screen.',
+    'dev.introDone':'Component cards reset. They show again at levels 5, 12 and 22.',
+    'dev.tutDone':'Tutorial reset. Open it with "Start with the tutorial" on the home screen.',
+  },
+};
+function T(key, ...args){
+  const v = key in STR[lang] ? STR[lang][key] : STR.tr[key];
+  return typeof v === 'function' ? v(...args) : v;
+}
+
+/* ---------- sound: synthesized with Web Audio, no files ---------- */
+const Sfx = (() => {
+  let ac = null, master = null, muted = false;
+  try { muted = localStorage.getItem('devreKapat.muted') === '1'; } catch (e) {}
+  function get(){
+    try {
+      if (!ac){
+        const A = window.AudioContext || window.webkitAudioContext;
+        if (!A) return null;
+        ac = new A(); master = ac.createGain(); master.gain.value = .55; master.connect(ac.destination);
+      }
+      if (ac.state === 'suspended') ac.resume();
+    } catch (e) { return null; }
+    return ac;
+  }
+  function tone(f, t0, dur, o = {}){
+    const a = get(); if (!a || muted) return;
+    const now = a.currentTime + t0, osc = a.createOscillator(), g = a.createGain();
+    osc.type = o.type || 'sine';
+    osc.frequency.setValueAtTime(f, now);
+    if (o.f2) osc.frequency.exponentialRampToValueAtTime(o.f2, now + dur);
+    g.gain.setValueAtTime(.0001, now);
+    g.gain.exponentialRampToValueAtTime(o.gain || .2, now + (o.attack || .006));
+    g.gain.exponentialRampToValueAtTime(.0001, now + dur);
+    osc.connect(g); g.connect(master);
+    osc.start(now); osc.stop(now + dur + .03);
+  }
+  function noise(t0, dur, o = {}){
+    const a = get(); if (!a || muted) return;
+    const now = a.currentTime + t0, len = Math.max(1, Math.floor(a.sampleRate * dur));
+    const buf = a.createBuffer(1, len, a.sampleRate), d = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+    const src = a.createBufferSource(); src.buffer = buf;
+    const bp = a.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = o.q || 1;
+    bp.frequency.setValueAtTime(o.freq || 2000, now);
+    if (o.f2) bp.frequency.exponentialRampToValueAtTime(o.f2, now + dur);
+    const g = a.createGain();
+    g.gain.setValueAtTime(o.gain || .12, now);
+    g.gain.exponentialRampToValueAtTime(.0001, now + dur);
+    src.connect(bp); bp.connect(g); g.connect(master);
+    src.start(now);
+  }
+  return {
+    unlock(){ get(); },
+    get muted(){ return muted; },
+    setMuted(v){ muted = v; try { localStorage.setItem('devreKapat.muted', v ? '1' : '0'); } catch (e) {} },
+    pick(){ tone(660, 0, .05, {gain:.07}); },
+    rotate(){ tone(980, 0, .045, {type:'triangle', gain:.08}); },
+    place(){ tone(230, 0, .1, {type:'triangle', gain:.22, f2:150}); noise(0, .035, {gain:.07, freq:3200}); },
+    bad(){ tone(160, 0, .14, {gain:.14, f2:110}); },
+    zap(n, st, ch){
+      const sh = Math.pow(2, (Math.min(st, 5) - 1 + (ch - 1)) * 2 / 12);
+      noise(0, .2, {gain:.1, freq:1200, f2:6500, q:1.4});
+      tone(110 * sh, 0, .16, {type:'sawtooth', gain:.045, f2:55 * sh});
+      const notes = [659.25, 783.99, 987.77, 1318.51, 1567.98];
+      for (let k = 0; k < Math.min(n + 1, 5); k++) tone(notes[k] * sh, .06 + k * .07, .45, {gain:.11});
+    },
+    level(){
+      [523.25, 659.25, 783.99, 1046.5].forEach((f, k) => tone(f, k * .09, .55, {gain:.13}));
+      tone(2093, .38, .7, {gain:.04});
+    },
+    life(){
+      tone(392, 0, .18, {type:'triangle', gain:.17});
+      tone(261.63, .15, .32, {type:'triangle', gain:.17});
+      noise(0, .25, {gain:.05, freq:300});
+    },
+    boom(){
+      noise(0, .45, {gain:.35, freq:180, f2:60, q:.7});
+      tone(92, 0, .38, {gain:.3, f2:40});
+      noise(.02, .16, {gain:.12, freq:3000, f2:800, q:.8});
+    },
+    over(){ [392, 329.63, 261.63].forEach((f, k) => tone(f, k * .16, .38, {type:'triangle', gain:.15})); },
+  };
+})();
+// haptics: Capacitor Haptics inside the Android app, navigator.vibrate on the web
+const Haptics = (() => {
+  try {
+    const Cap = window.Capacitor;
+    if (Cap && Cap.isNativePlatform && Cap.isNativePlatform())
+      return (Cap.Plugins && Cap.Plugins.Haptics) || (Cap.registerPlugin && Cap.registerPlugin('Haptics')) || null;
+  } catch (e) {}
+  return null;
+})();
+const buzz = p => {
+  try {
+    if (Haptics){
+      const hit = style => { const r = Haptics.impact({style}); if (r && r.catch) r.catch(() => {}); };
+      const ms = Array.isArray(p) ? Math.max(...p) : p;
+      hit(ms >= 60 ? 'HEAVY' : ms >= 15 ? 'MEDIUM' : 'LIGHT');
+      if (Array.isArray(p) && p.length > 2) setTimeout(() => hit('LIGHT'), p[0] + p[1]);
+      return;
+    }
+    if (navigator.vibrate) navigator.vibrate(p);
+  } catch (e) {}
+};
+
+const css = getComputedStyle(document.documentElement);
+const C = {};
+['mask','mask-deep','mask-hi','copper','live','gold','silk','muted','fuse'].forEach(k => C[k] = css.getPropertyValue('--' + k).trim());
+
+/* ---------- difficulty ladder ----------
+   Board grows every 10 levels: 4x4 (1-10), 5x5 (11-20), 6x6 (21-30), 7x7 (31-40), 8x8 (41+).
+   Inside each band k = 0..9 ramps the difficulty.
+   goal: lamps to light; bats / lamps: on the board; minBat: closest a lamp may spawn to a battery;
+   smart: chance a tray gets a guaranteed helper part; big: weight of 4-cell parts (0 = none);
+   joint / cross: chance a part has 3 / 4 open ends (easier to connect). */
+function D(lv){
+  const b = Math.min(4, Math.floor((lv - 1) / 10));
+  const k = b < 4 ? (lv - 1) % 10 : Math.min(9, lv - 41);
+  const t = k / 9;
+  const size = 4 + b;
+  return {
+    size,
+    goal: lv <= 50 ? 2 + b + Math.floor(k / 4) : 8 + Math.floor((lv - 50) / 3),
+    bats: size <= 5 ? 1 : 2,
+    lamps: size <= 5 ? 2 : 3,
+    minBat: size <= 5 ? 2 : (t < .4 ? 2 : 3),
+    smart: b === 0 ? (k <= 5 ? 1 : .8) : b === 1 ? .9 - .04 * k : lv > 50 ? 0 : Math.max(0, .75 - .15 * b - .03 * k),
+    oriented: lv <= 3,
+    big: size === 4 ? 0 : size === 5 ? .1 + .2 * t : .2 + .25 * (size - 5) + .3 * t,
+    joint: b === 0 ? .5 : Math.max(.15, .45 - .04 * b - .1 * t),
+    cross: b === 0 ? .22 : Math.max(.03, .18 - .03 * b - .05 * t),
+    // new elements arrive early (first session) and never on the same level as a new board size
+    viaTray: lv < 5 ? 0 : lv <= 10 ? .35 : lv <= 20 ? .45 : .35,   // chance a tray holds one bridge (from 5)
+    fuses: lv >= 12 ? 1 : 0,                                       // fuses kept on the board (from 12)
+    diodes: lv >= 31 ? 2 : lv >= 22 ? 1 : 0,                       // diodes kept on the board (from 22)
+  };
+}
+
+const SHAPES = [
+  [[[0,0]], 3],
+  [[[0,0],[1,0]], 3],
+  [[[0,0],[1,0],[2,0]], 3],
+  [[[0,0],[0,1],[1,1]], 3],
+  [[[0,0],[1,0],[2,0],[3,0]], 1.5],
+  [[[0,0],[0,1],[0,2],[1,2]], 2],
+  [[[0,0],[1,0],[1,1],[2,1]], 2],
+  [[[0,0],[1,0],[2,0],[1,1]], 2],
+  [[[0,0],[1,0],[0,1],[1,1]], 1.5],
+];
+
+/* ---------- pieces ---------- */
+function normalize(cells){
+  const mx = Math.min(...cells.map(c => c.x)), my = Math.min(...cells.map(c => c.y));
+  cells = cells.map(c => ({x:c.x - mx, y:c.y - my, m:c.m, via:c.via}));
+  return {cells, w:Math.max(...cells.map(c => c.x)) + 1, h:Math.max(...cells.map(c => c.y)) + 1};
+}
+function rotatePiece(p){
+  return normalize(p.cells.map(c => ({x:p.h - 1 - c.y, y:c.x, m:rotM(c.m), via:c.via})));
+}
+function pickShape(d){
+  const ws = SHAPES.map(([sh, w]) => w * (sh.length === 4 ? d.big : 1));
+  let r = Math.random() * ws.reduce((a, b) => a + b, 0);
+  for (let i = 0; i < SHAPES.length; i++){ if ((r -= ws[i]) < 0) return SHAPES[i][0]; }
+  return SHAPES[0][0];
+}
+function makePiece(){
+  const d = D(level);
+  const cells = pickShape(d).map(([x, y]) => ({x, y, m:0}));
+  const key = (x, y) => x + ',' + y;
+  const map = new Map(cells.map(c => [key(c.x, c.y), c]));
+  const deg = new Map(cells.map(c => [c, 0]));
+  const start = cells[rand(cells.length)], seen = new Set([start]), stack = [start];
+  while (stack.length){
+    const c = stack[stack.length - 1];
+    const opts = DIRS.map(dd => ({d:dd, n:map.get(key(c.x + dd.dx, c.y + dd.dy))})).filter(o => o.n && !seen.has(o.n));
+    if (!opts.length){ stack.pop(); continue; }
+    const o = opts[rand(opts.length)];
+    c.m |= o.d.b; o.n.m |= OPP[o.d.b];
+    deg.set(c, deg.get(c) + 1); deg.set(o.n, deg.get(o.n) + 1);
+    seen.add(o.n); stack.push(o.n);
+  }
+  const free = c => DIRS.filter(dd => !map.has(key(c.x + dd.dx, c.y + dd.dy)) && !(c.m & dd.b)).map(dd => dd.b);
+  const r = Math.random();
+  let ends;
+  if (cells.length === 1) ends = r < d.cross ? 4 : r < d.cross + d.joint ? 3 : 2;
+  else ends = r < d.joint ? 3 : 2;
+  let used = 0;
+  for (const c of cells.filter(c => deg.get(c) <= 1)){
+    const f = free(c); if (f.length){ c.m |= f[rand(f.length)]; used++; }
+  }
+  let guard = 0;
+  while (used < ends && guard++ < 60){
+    const c = cells[rand(cells.length)], f = free(c);
+    if (f.length){ c.m |= f[rand(f.length)]; used++; }
+  }
+  let p = normalize(cells);
+  for (let i = rand(4); i > 0; i--) p = rotatePiece(p);
+  return p;
+}
+function pieceEnds(p, c){
+  let e = 0;
+  for (const d of DIRS){
+    if (!(c.m & d.b)) continue;
+    const n = p.cells.find(o => o.x === c.x + d.dx && o.y === c.y + d.dy);
+    if (!n || !(n.m & OPP[d.b])) e |= d.b;
+  }
+  return e;
+}
+function withPiece(bd, p, gx, gy){
+  const b = bd.slice();
+  for (const c of p.cells) b[idx(gx + c.x, gy + c.y)] = cellOf(c);
+  return b;
+}
+// a part that closes a circuit somewhere on the current board (returns the working rotation)
+function closer(p){
+  let q = p;
+  for (let r = 0; r < 4; r++){
+    for (let gy = 0; gy <= N - q.h; gy++) for (let gx = 0; gx <= N - q.w; gx++){
+      if (canPlace(board, q, gx, gy) && closedCircuits(withPiece(board, q, gx, gy)).lamps.length) return q;
+    }
+    q = rotatePiece(q);
+  }
+  return null;
+}
+// otherwise the part that grows the powered network the most
+function extender(cands){
+  const base = closedCircuits(board).powered.size;
+  let best = null, gain = 0;
+  for (const c of cands){
+    let q = c;
+    for (let r = 0; r < 4; r++){
+      for (let gy = 0; gy <= N - q.h; gy++) for (let gx = 0; gx <= N - q.w; gx++){
+        if (!canPlace(board, q, gx, gy)) continue;
+        const g = closedCircuits(withPiece(board, q, gx, gy)).powered.size - base;
+        if (g > gain){ gain = g; best = {p:c, q}; }
+      }
+      q = rotatePiece(q);
+    }
+  }
+  return best;
+}
+function makeTray(){
+  const d = D(level);
+  const t = [makePiece(), makePiece(), makePiece()];
+  let hs = -1;
+  if (Math.random() < d.smart){
+    let helper = null;
+    for (let k = 0; k < 40 && !helper; k++){
+      const c = makePiece(), q = closer(c);
+      if (q) helper = d.oriented ? q : c;
+    }
+    if (!helper){
+      const cands = Array.from({length:12}, makePiece);
+      const e = extender(cands);
+      if (e) helper = d.oriented ? e.q : e.p;
+    }
+    if (helper){ hs = rand(3); t[hs] = helper; }
+  }
+  if (d.viaTray && Math.random() < d.viaTray){
+    const free = [0, 1, 2].filter(k => k !== hs);
+    t[free[rand(free.length)]] = viaPiece();
+  }
+  return t;
+}
+
+/* ---------- board logic ---------- */
+function canPlace(bd, p, gx, gy){
+  for (const c of p.cells){
+    const x = gx + c.x, y = gy + c.y;
+    if (!inB(x, y) || bd[idx(x, y)]) return false;
+  }
+  return true;
+}
+function anyFits(p){
+  let q = p;
+  for (let r = 0; r < 4; r++){
+    for (let gy = 0; gy <= N - q.h; gy++) for (let gx = 0; gx <= N - q.w; gx++) if (canPlace(board, q, gx, gy)) return true;
+    q = rotatePiece(q);
+  }
+  return false;
+}
+/* Connectivity runs on channels, not cells. node = cell*2 + channel.
+   Every cell has channel 0; a bridge (via) also has channel 1:
+   channel 0 = horizontal (E/W) on the top layer, channel 1 = vertical (N/S) passing underneath. */
+const cellOf = c => c.via ? {t:'via'} : {t:'wire', m:c.m};
+// a diode {t:'diode', m:anode|cathode, a:anode} is entered only from its anode side and passes current on through its cathode side
+const chanMask = (c, k) => c.t === 'via' ? (k === 0 ? 10 : 5) : c.t === 'diode' ? (c.m & ~c.a) : maskOf(c);
+const chanFor = (c, bit) => c.t === 'via' && !(bit & 10) ? 1 : 0;
+function viaPiece(){ return normalize([{x:0, y:0, m:15, via:true}]); }
+function components(bd){
+  const seen = new Uint8Array(N * N * 2), comps = [];
+  for (let i = 0; i < N * N; i++){
+    if (!bd[i] || bd[i].t !== 'bat' || seen[i * 2]) continue;
+    const comp = [], q = [i * 2]; seen[i * 2] = 1;
+    while (q.length){
+      const node = q.pop(); comp.push(node);
+      const j = node >> 1, x = j % N, y = (j / N) | 0, m = chanMask(bd[j], node & 1);
+      for (const d of DIRS){
+        if (!(m & d.b)) continue;
+        const nx = x + d.dx, ny = y + d.dy;
+        if (!inB(nx, ny)) continue;
+        const jj = idx(nx, ny), nb = bd[jj];
+        if (!nb || !(maskOf(nb) & OPP[d.b])) continue;
+        if (nb.t === 'diode' && OPP[d.b] !== nb.a) continue;   // reverse-biased: blocked
+        const nn = jj * 2 + chanFor(nb, OPP[d.b]);
+        if (seen[nn]) continue;
+        seen[nn] = 1; q.push(nn);
+      }
+    }
+    comps.push(comp);
+  }
+  return comps;
+}
+function closedCircuits(bd){
+  const res = {wires:[], lamps:[], fuses:[], diodes:[], cells:new Set(), powered:new Set(), pnodes:new Set()};
+  const closed = new Set();   // channel nodes that belong to a closed circuit
+  for (const comp of components(bd)){
+    for (const nd of comp){ res.powered.add(nd >> 1); res.pnodes.add(nd); }
+    if (comp.some(nd => bd[nd >> 1].t === 'lamp')) comp.forEach(nd => closed.add(nd));
+  }
+  for (const nd of closed){
+    const i = nd >> 1;
+    if (res.cells.has(i)) continue;
+    const t = bd[i].t;
+    if (t === 'via'){
+      // a bridge leaves only when BOTH channels closed; if one path closed, it stays for the other path
+      if (!(closed.has(i * 2) && closed.has(i * 2 + 1))) continue;
+      res.wires.push(i);
+    }
+    else if (t === 'wire') res.wires.push(i);
+    else if (t === 'lamp') res.lamps.push(i);
+    else if (t === 'fuse') res.fuses.push(i);
+    else if (t === 'diode') res.diodes.push(i);
+    res.cells.add(i);
+  }
+  return res;
+}
+function looseEnds(bd, i){
+  const m = maskOf(bd[i]), x = i % N, y = (i / N) | 0;
+  let e = 0;
+  for (const d of DIRS){
+    if (!(m & d.b)) continue;
+    const nx = x + d.dx, ny = y + d.dy;
+    if (!inB(nx, ny)){ e |= d.b; continue; }
+    const nb = bd[idx(nx, ny)];
+    if (!nb || !(maskOf(nb) & OPP[d.b])) e |= d.b;
+  }
+  return e;
+}
+const dist = (a, b) => Math.abs(a % N - b % N) + Math.abs(((a / N) | 0) - ((b / N) | 0));
+function pickSpawn(minBat, minLamp, noFacing){
+  const bats = [], lamps = [], empty = [];
+  board.forEach((c, i) => { if (!c) empty.push(i); else if (c.t === 'bat') bats.push(i); else if (c.t === 'lamp') lamps.push(i); });
+  const ok = i => {
+    if (bats.some(b => dist(b, i) < minBat) || lamps.some(l => dist(l, i) < minLamp)) return false;
+    if (noFacing){
+      const x = i % N, y = (i / N) | 0;
+      for (const d of DIRS){
+        const nx = x + d.dx, ny = y + d.dy;
+        if (inB(nx, ny)){ const nb = board[idx(nx, ny)]; if (nb && (maskOf(nb) & OPP[d.b])) return false; }
+      }
+    }
+    return true;
+  };
+  const c = empty.filter(ok);
+  return c.length ? c[rand(c.length)] : -1;
+}
+function spawnFuses(){
+  const want = D(level).fuses || 0;
+  let n = board.filter(c => c && c.t === 'fuse').length;
+  while (n < want){
+    let i = pickSpawn(2, 1, true);
+    if (i < 0) i = pickSpawn(1, 1, false);
+    if (i < 0) break;
+    board[i] = {t:'fuse', born:performance.now()};
+    n++;
+  }
+}
+function spawnDiodes(){
+  const want = D(level).diodes || 0;
+  let n = board.filter(c => c && c.t === 'diode').length, guard = 0;
+  while (n < want && guard++ < 20){
+    let i = pickSpawn(2, 2, true);
+    if (i < 0) i = pickSpawn(1, 1, false);
+    if (i < 0) break;
+    const x = i % N, y = (i / N) | 0, axes = [];
+    if (x > 0 && x < N - 1) axes.push(10);          // horizontal: both neighbours inside the board
+    if (y > 0 && y < N - 1) axes.push(5);           // vertical
+    if (!axes.length) continue;
+    const m = axes[rand(axes.length)];
+    const a = m === 10 ? (Math.random() < .5 ? 8 : 2) : (Math.random() < .5 ? 1 : 4);
+    board[i] = {t:'diode', m, a, born:performance.now()};
+    n++;
+  }
+}
+function spawnLamps(){
+  const d = D(level);
+  let n = board.filter(c => c && c.t === 'lamp').length;
+  while (n < d.lamps){
+    let i = pickSpawn(d.minBat, 2, true);
+    if (i < 0) i = pickSpawn(2, 1, false);
+    if (i < 0) i = pickSpawn(0, 0, false);
+    if (i < 0) break;
+    board[i] = {t:'lamp', born:performance.now()};
+    n++;
+  }
+}
+
+/* ---------- state ---------- */
+let board, tray, fits, score = 0, streak = 0, over = false, busy = false;
+let level = 1, lit = 0, levelStartScore = 0, lives = 3;
+const MAX_LIVES = 3;
+let best = 0, drag = null, flash = null, powered = new Set(), pnodes = new Set();
+const parts = [], floats = [], rings = [];
+let shakeT = -1e9;
+try { best = +localStorage.getItem('devreKapat.best') || 0; } catch (e) {}
+try { level = Math.max(1, +localStorage.getItem('devreKapat.level') || 1); } catch (e) {}
+try { const l = localStorage.getItem('devreKapat.lives'); if (l !== null) lives = Math.min(MAX_LIVES, Math.max(1, +l || MAX_LIVES)); } catch (e) {}
+let tut = null, tutDone = false;
+try { tutDone = localStorage.getItem('devreKapat.tut') === '1'; } catch (e) {}
+let maxLevel = level, seenVia = false, seenFuse = false, seenDiode = false, theme = 'green';
+try {
+  maxLevel = Math.max(level, +localStorage.getItem('devreKapat.maxLevel') || 1);
+  seenVia = localStorage.getItem('devreKapat.seenVia') === '1';
+  seenFuse = localStorage.getItem('devreKapat.seenFuse') === '1';
+  seenDiode = localStorage.getItem('devreKapat.seenDiode') === '1';
+  theme = localStorage.getItem('devreKapat.theme') || 'green';
+} catch (e) {}
+
+function startLevel(lv){
+  level = lv; lit = 0; levelStartScore = score;
+  if ((lv - 1) % 10 === 0) lives = MAX_LIVES;   // new board size = full lives
+  tut = null; hideCoach();
+  try { localStorage.setItem('devreKapat.level', level); } catch (e) {}
+  const d = D(lv);
+  N = d.size;
+  board = new Array(N * N).fill(null);
+  if (d.bats === 1){
+    board[idx(1 + rand(N - 2), 1 + rand(N - 2))] = {t:'bat'};
+  } else {
+    const h = Math.floor(N / 2);
+    let b1, b2, g = 0;
+    do {
+      b1 = idx(1 + rand(h - 1), 1 + rand(N - 2));
+      b2 = idx(h + rand(N - 1 - h), 1 + rand(N - 2));
+    } while (dist(b1, b2) < h && g++ < 50);
+    board[b1] = {t:'bat'}; board[b2] = {t:'bat'};
+  }
+  layout();
+  spawnLamps();
+  spawnFuses();
+  spawnDiodes();
+  tray = makeTray();
+  if (lv > maxLevel){ maxLevel = lv; try { localStorage.setItem('devreKapat.maxLevel', maxLevel); } catch (e) {} }
+  let introVia = false;
+  if (lv >= 5 && !seenVia){
+    seenVia = introVia = true;
+    try { localStorage.setItem('devreKapat.seenVia', '1'); } catch (e) {}
+    tray[1] = viaPiece();
+  }
+  let introFuse = false;
+  if (lv >= 12 && !seenFuse){
+    seenFuse = introFuse = true;
+    try { localStorage.setItem('devreKapat.seenFuse', '1'); } catch (e) {}
+  }
+  let introDiode = false;
+  if (lv >= 22 && !seenDiode){
+    seenDiode = introDiode = true;
+    try { localStorage.setItem('devreKapat.seenDiode', '1'); } catch (e) {}
+  }
+  streak = 0; over = false; busy = false; drag = null; flash = null;
+  parts.length = 0; floats.length = 0; rings.length = 0;
+  hideOverlay();
+  refresh(); updateHud();
+  // new-element cards, shown one after another when several are due (e.g. a jump straight to level 31)
+  const cards = [];
+  if (introVia) cards.push({title:T('el.via'), art:VIA_ART, text:T('card.via')});
+  if (introFuse) cards.push({title:T('el.fuse'), art:FUSE_ART, text:T('card.fuse')});
+  if (introDiode) cards.push({title:T('el.diode'), art:DIODE_ART, text:T('card.diode')});
+  const showCard = k => showOverlay({tag:T('card.tag'), big:'', ...cards[k],
+    main:[T('card.ok'), k + 1 < cards.length ? () => showCard(k + 1) : hideOverlay]});
+  if (cards.length) showCard(0);
+}
+function retryLevel(){ score = levelStartScore; startLevel(level); }
+function newRun(){ score = 0; lives = MAX_LIVES; startLevel(1); }
+function retryWithFullLives(){ lives = MAX_LIVES; retryLevel(); }
+
+/* ---------- tutorial: two scripted 4x4 boards, parts arrive pre-rotated ---------- */
+const TUT = [
+  { title:'tut1t', text:'tut1d',
+    bats:[[1,1]], lamps:[[3,1]],
+    pieces:[[{x:0,y:0,m:10}]], targets:[[2,1]] },
+  { title:'tut2t', text:'tut2d',
+    bats:[[0,2]], lamps:[[3,0]],
+    pieces:[[{x:0,y:0,m:10},{x:1,y:0,m:9}], [{x:0,y:0,m:6},{x:0,y:1,m:5}]], targets:[[1,2],[2,0]] },
+];
+function startTutorial(i){
+  const s = TUT[i];
+  tut = {step:i, targets:s.targets.map((t, k) => ({slot:k, gx:t[0], gy:t[1]}))};
+  N = 4;
+  board = new Array(N * N).fill(null);
+  s.bats.forEach(([x, y]) => board[idx(x, y)] = {t:'bat'});
+  s.lamps.forEach(([x, y]) => board[idx(x, y)] = {t:'lamp', born:performance.now()});
+  tray = [null, null, null];
+  s.pieces.forEach((cells, k) => tray[k] = normalize(cells.map(c => ({...c}))));
+  over = false; busy = false; drag = null; flash = null; streak = 0;
+  parts.length = 0; floats.length = 0;
+  paintCoach();
+  $('coach').hidden = false; $('goalCard').hidden = true;
+  hideOverlay(); layout(); refresh(); updateHud();
+}
+function paintCoach(){
+  if (!tut) return;
+  const s = TUT[tut.step];
+  $('coachStep').textContent = T('tut.step', tut.step + 1, TUT.length);
+  $('coachT').textContent = T(s.title);
+  $('coachS').textContent = T(s.text);
+}
+function hideCoach(){ $('coach').hidden = true; $('goalCard').hidden = false; }
+function finishTutorial(showDone){
+  tut = null; tutDone = true;
+  try { localStorage.setItem('devreKapat.tut', '1'); } catch (e) {}
+  score = levelStartScore;
+  startLevel(level);
+  if (showDone) showOverlay({
+    tag:T('tut.doneTag'), title:T('tut.doneTitle'), text:T('tut.doneText'),
+    big:'', main:[T('tut.go'), hideOverlay],
+  });
+}
+function tutNext(){
+  if (tut.step + 1 < TUT.length) startTutorial(tut.step + 1);
+  else { Sfx.level(); finishTutorial(true); }
+}
+/* ---------- quotes after each level: only sourced ones, no internet misattributions ---------- */
+const QUOTES = [
+  // each entry: [who, Turkish quote, Turkish source, English quote (original wording), English source, English name if different]
+  ['Michael Faraday', 'Doğa yasalarıyla çelişmediği sürece hiçbir şey gerçek olamayacak kadar harika değildir.', 'Laboratuvar günlüğü, 1849',
+    'Nothing is too wonderful to be true, if it be consistent with the laws of nature.', 'Laboratory notebook, 1849'],
+  ['Lord Kelvin', 'Hakkında konuştuğun şeyi ölçebiliyor ve sayılarla ifade edebiliyorsan, onun hakkında bir şey biliyorsun demektir.', '“Elektriksel Ölçü Birimleri” konferansı, 1883',
+    'When you can measure what you are speaking about, and express it in numbers, you know something about it.', 'Lecture “Electrical Units of Measurement”, 1883'],
+  ['Thomas Edison', 'Sonuç mu? Bir sürü sonuç aldım! İşe yaramayan birkaç bin şey biliyorum artık.', 'Dyer ve Martin’in Edison biyografisinde aktarılır, 1910',
+    'Why, man, I have gotten lots of results! I know several thousand things that won’t work.', 'Quoted in Dyer and Martin’s Edison biography, 1910'],
+  ['Nikola Tesla', 'Mucidin, zihninin bir eserinin başarıya doğru açıldığını görürken duyduğu heyecan kadar insan kalbini titreten bir heyecan olduğunu sanmıyorum.', 'Buluşlarım, 1919',
+    'I do not think there is any thrill that can go through the human heart like that felt by the inventor as he sees some creation of the brain unfolding to success.', 'My Inventions, 1919'],
+  ['Marie Curie', 'Yapılmış olana kimse dikkat etmez; insan yalnızca yapılması gerekeni görür.', 'Ağabeyine mektup, 1894',
+    'One never notices what has been done; one can only see what remains to be done.', 'Letter to her brother, 1894'],
+  ['Isaac Newton', 'Daha uzağı görebildiysem, devlerin omuzlarında durduğum içindir.', 'Robert Hooke’a mektup, 1675',
+    'If I have seen further it is by standing on the shoulders of Giants.', 'Letter to Robert Hooke, 1675'],
+  ['Richard Feynman', 'Yaratamadığım şeyi anlamış sayılmam.', 'Kara tahtasında kalan not, 1988',
+    'What I cannot create, I do not understand.', 'Left on his blackboard, 1988'],
+  ['Albert Einstein', 'Hayat bisiklete binmek gibidir. Dengede kalmak için hareket etmeye devam etmelisin.', 'Oğlu Eduard’a mektup, 1930',
+    'Life is like riding a bicycle. To keep your balance you must keep moving.', 'Letter to his son Eduard, 1930'],
+  ['Louis Pasteur', 'Gözlem alanında şans yalnızca hazırlıklı zihinlerden yanadır.', 'Lille Üniversitesi konuşması, 1854',
+    'In the fields of observation chance favors only the prepared mind.', 'Lecture at the University of Lille, 1854'],
+  ['Ada Lovelace', 'Analitik Makine cebirsel desenler dokur, tıpkı Jacquard tezgâhının çiçek ve yaprak dokuduğu gibi.', 'Analitik Makine üzerine notlar, 1843',
+    'The Analytical Engine weaves algebraical patterns just as the Jacquard-loom weaves flowers and leaves.', 'Notes on the Analytical Engine, 1843'],
+  ['Richard Feynman', 'İlk ilke kendini kandırmamaktır; kandırılması en kolay kişi de sensin.', 'Caltech mezuniyet konuşması, 1974',
+    'The first principle is that you must not fool yourself — and you are the easiest person to fool.', 'Caltech commencement address, 1974'],
+  ['Arşimet', 'Bana durabileceğim bir yer verin, Dünya’yı yerinden oynatayım.', 'İskenderiyeli Pappus’un aktarımıyla',
+    'Give me a place to stand, and I will move the Earth.', 'As reported by Pappus of Alexandria', 'Archimedes'],
+  ['Albert Einstein', 'Önemli olan sorgulamayı bırakmamaktır. Merakın kendi var olma nedeni vardır.', 'LIFE dergisi, 1955',
+    'The important thing is not to stop questioning. Curiosity has its own reason for existing.', 'LIFE magazine, 1955'],
+  ['İbnü’l-Heysem', 'Gerçeği arayan, eskilerin yazdıklarına güvenen değil; o güveni sorgulayan ve okuduklarını kanıtla sınayan kişidir.', 'Batlamyus Üzerine Şüpheler, 11. yüzyıl',
+    'The seeker after truth is not one who studies the writings of the ancients and puts his trust in them, but rather the one who suspects his faith in them … and submits to argument and demonstration.', 'Doubts Concerning Ptolemy, 11th century', 'Ibn al-Haytham'],
+  ['Albert Einstein', 'Hayal gücü bilgiden daha önemlidir.', 'Saturday Evening Post röportajı, 1929',
+    'Imagination is more important than knowledge.', 'Saturday Evening Post interview, 1929'],
+  ['Marie Curie', 'Hayat hiçbirimiz için kolay değil. Ama ne olmuş? Azimli olmalı ve her şeyden önce kendimize güvenmeliyiz.', 'Eve Curie’nin biyografisinde aktarılan mektup',
+    'Life is not easy for any of us. But what of that? We must have perseverance and above all confidence in ourselves.', 'Letter quoted in Eve Curie’s biography'],
+];
+function quoteFor(lv){
+  const e = QUOTES[(lv - 1) % QUOTES.length];
+  return lang === 'en' ? {q:e[3], src:e[4], who:e[5] || e[0]} : {q:e[1], src:e[2], who:e[0]};
+}
+
+/* ---------- home screen with progress ---------- */
+function heartsHTML(){
+  let hs = '';
+  for (let i = 0; i < MAX_LIVES; i++) hs += HEART.replace('<svg', '<svg class="' + (i < lives ? 'on' : 'off') + '"');
+  return hs;
+}
+function showHome(){
+  const d = D(level), band = Math.min(4, Math.floor((level - 1) / 10));
+  $('hLevel').textContent = T('home.level', level);
+  $('hSize').textContent = T('home.size', d.size);
+  let st = '';
+  for (let i = 0; i < 5; i++){
+    const s = 4 + i;
+    let f = level > 10 * (i + 1) ? 1 : level > 10 * i ? ((level - 1) % 10) / 10 : 0;
+    if (i === 4) f = Math.min(1, Math.max(0, (level - 41) / 10));
+    st += '<div class="stg' + (i === band ? ' cur' : '') + '"><div class="bar"><i style="width:' + Math.round(f * 100) + '%"></i></div><span>' + s + '×' + s + '</span></div>';
+  }
+  $('hStages').innerHTML = st;
+  const k = (level - 1) % 10;
+  $('hBand').textContent = level <= 40
+    ? T('home.band', d.size, k)
+    : T('home.bandMax');
+  $('hBest').textContent = best;
+  $('hDone').textContent = level - 1;
+  $('hLives').innerHTML = heartsHTML();
+  renderSwatches();
+  $('hPlay').textContent = !tutDone ? T('home.tutStart') : level === 1 ? T('home.play') : T('home.continue');
+  $('hAlt').textContent = !tutDone ? T('home.tutSkip') : T('howto');
+  $('home').hidden = false;
+}
+function hideHome(){ $('home').hidden = true; }
+
+/* ---------- PCB colour themes, unlocked by reaching levels ---------- */
+const THEMES = [
+  {id:'green',  name:'Yeşil',   unlock:1,  mask:'#0f3a2d', deep:'#08241b', hi:'#175340', muted:'#8db5a2'},
+  {id:'black',  name:'Siyah',   unlock:3,  mask:'#1d1f21', deep:'#0e0f10', hi:'#2c2f32', muted:'#9ca1a8'},
+  {id:'blue',   name:'Mavi',    unlock:7,  mask:'#10305a', deep:'#081a35', hi:'#1a447e', muted:'#93acd0'},
+  {id:'red',    name:'Kırmızı', unlock:14, mask:'#5c1519', deep:'#330a0d', hi:'#7c2127', muted:'#d7a0a2'},
+  {id:'purple', name:'Mor',     unlock:24, mask:'#3c1b5e', deep:'#220f37', hi:'#54297f', muted:'#bba3d8'},
+];
+const LOCK_SVG = '<svg class="lock" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2.5"/><path d="M8.5 11V8a3.5 3.5 0 0 1 7 0v3"/></svg>';
+const VIA_ART = '<svg viewBox="0 0 64 64" width="76" height="76" aria-hidden="true">'
+  + '<rect x="3" y="3" width="58" height="58" rx="11" style="fill:var(--mask-hi)"/>'
+  + '<path d="M32 3v14M32 47v14" style="stroke:var(--copper);stroke-width:11"/>'
+  + '<path d="M32 17v30" style="stroke:var(--copper);stroke-width:5;stroke-dasharray:4 4;opacity:.75"/>'
+  + '<path d="M3 32h58" style="stroke:var(--live);stroke-width:11"/>'
+  + '<circle cx="32" cy="17" r="6" style="fill:var(--mask-deep);stroke:var(--copper);stroke-width:3.5"/>'
+  + '<circle cx="32" cy="47" r="6" style="fill:var(--mask-deep);stroke:var(--copper);stroke-width:3.5"/></svg>';
+const FUSE_ART = '<svg viewBox="0 0 64 64" width="76" height="76" aria-hidden="true">'
+  + '<rect x="3" y="3" width="58" height="58" rx="11" style="fill:var(--mask-hi)"/>'
+  + '<path d="M3 32h58M32 3v58" style="stroke:var(--copper);stroke-width:11"/>'
+  + '<rect x="13" y="22.5" width="38" height="19" rx="5.5" style="fill:var(--mask-deep);stroke:var(--fuse);stroke-width:3.5"/>'
+  + '<path d="M19 32h26" style="stroke:var(--fuse);stroke-width:3;stroke-linecap:round"/></svg>';
+const DIODE_ART = '<svg viewBox="0 0 64 64" width="76" height="76" aria-hidden="true">'
+  + '<rect x="3" y="3" width="58" height="58" rx="11" style="fill:var(--mask-hi)"/>'
+  + '<path d="M3 32h16M45 32h16" style="stroke:var(--live);stroke-width:11"/>'
+  + '<path d="M19 18v28l24-14z" style="fill:var(--live)"/>'
+  + '<path d="M44 18v28" style="stroke:var(--live);stroke-width:4.5;stroke-linecap:round"/></svg>';
+function applyTheme(id){
+  const t = THEMES.find(o => o.id === id && o.unlock <= maxLevel) || THEMES[0];
+  const st = document.documentElement.style;
+  st.setProperty('--mask', t.mask); st.setProperty('--mask-deep', t.deep);
+  st.setProperty('--mask-hi', t.hi); st.setProperty('--muted', t.muted);
+  C.mask = t.mask; C['mask-deep'] = t.deep; C['mask-hi'] = t.hi; C.muted = t.muted;
+  theme = t.id;
+  try { localStorage.setItem('devreKapat.theme', t.id); } catch (e) {}
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) meta.setAttribute('content', t.deep);
+}
+function renderSwatches(note){
+  $('swatches').innerHTML = THEMES.map(t => {
+    const locked = t.unlock > maxLevel;
+    return '<button type="button" class="sw' + (t.id === theme ? ' sel' : '') + (locked ? ' locked' : '') + '" data-id="' + t.id + '"'
+      + ' style="--c:' + t.mask + ';--h:' + t.hi + '" aria-pressed="' + (t.id === theme) + '"'
+      + ' aria-label="' + (locked ? T('sw.aria', T('th.' + t.id), t.unlock) : T('th.' + t.id)) + '">'
+      + '<span class="dot">' + (locked ? LOCK_SVG : '') + '</span>'
+      + '<span class="sw-l">' + (locked ? T('sw.at', t.unlock) : T('th.' + t.id)) + '</span></button>';
+  }).join('');
+  $('lookNote').textContent = note || T('sw.count', THEMES.filter(t => t.unlock <= maxLevel).length, THEMES.length);
+}
+const HEART = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>';
+
+function refresh(){
+  const r = closedCircuits(board);
+  powered = r.powered; pnodes = r.pnodes;
+  fits = tray.map(p => p ? anyFits(p) : false);
+}
+function updateHud(){
+  if (score > best){ best = score; try { localStorage.setItem('devreKapat.best', best); } catch (e) {} }
+  scoreEl.textContent = score;
+  bestEl.textContent = best;
+  let hs = '';
+  for (let i = 0; i < MAX_LIVES; i++) hs += HEART.replace('<svg', '<svg class="' + (i < lives ? 'on' : 'off') + '"');
+  if (livesEl.dataset.n !== String(lives)){ livesEl.innerHTML = hs; livesEl.dataset.n = lives; }
+  livesEl.setAttribute('aria-label', T('livesAria', lives));
+  // (home screen hearts are drawn in showHome)
+  try { localStorage.setItem('devreKapat.lives', lives); } catch (e) {}
+  const g = D(level).goal;
+  lvlCapEl.textContent = T('lvlCap', level, N);
+  goalLblEl.textContent = T('goal', g);
+  goalEl.textContent = Math.min(lit, g) + ' / ' + g;
+  pipsEl.innerHTML = '';
+  for (let i = 0; i < g; i++){
+    const s = document.createElement('span');
+    s.className = 'pip' + (i < lit ? ' on' : '');
+    pipsEl.appendChild(s);
+  }
+}
+function showOverlay(o){
+  ovTag.textContent = o.tag; ovTitle.textContent = o.title; ovText.textContent = o.text; ovBig.textContent = o.big;
+  ovBig.hidden = o.big === '' || o.big == null;
+  const qEl = $('ovQuote');
+  if (o.quote){
+    $('ovQ').textContent = '“' + o.quote.q + '”';
+    $('ovWho').textContent = o.quote.who;
+    $('ovSrc').textContent = o.quote.src;
+    qEl.hidden = false;
+  } else qEl.hidden = true;
+  const artEl = $('ovArt');
+  artEl.innerHTML = o.art || '';
+  artEl.hidden = !o.art;
+  ovMain.textContent = o.main[0]; ovMain.onclick = o.main[1];
+  if (o.alt){ ovAlt.hidden = false; ovAlt.textContent = o.alt[0]; ovAlt.onclick = o.alt[1]; }
+  else ovAlt.hidden = true;
+  overEl.hidden = false;
+}
+function hideOverlay(){ overEl.hidden = true; }
+
+function commit(slot, p, gx, gy){
+  for (const c of p.cells) board[idx(gx + c.x, gy + c.y)] = cellOf(c);
+  score += p.cells.length;
+  tray[slot] = null;
+  Sfx.place(); buzz(12);
+  refresh(); updateHud();
+  settle();
+}
+async function settle(){
+  busy = true;
+  let chain = 0;
+  for (;;){
+    const r = closedCircuits(board);
+    if (!r.lamps.length) break;
+    chain++;
+    if (chain === 1) streak++;
+    // a fuse inside the closed circuit blows and also clears wires, bridges and fuses in its 3x3 neighbourhood
+    const blast = new Set();
+    for (const f of r.fuses){
+      const fx = f % N, fy = (f / N) | 0;
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++){
+        const x = fx + dx, y = fy + dy;
+        if (!inB(x, y)) continue;
+        const j = idx(x, y), c = board[j];
+        if (c && (c.t === 'wire' || c.t === 'via' || c.t === 'fuse') && !r.cells.has(j)) blast.add(j);
+      }
+    }
+    flash = {cells:new Set([...r.cells, ...blast]), t0:performance.now()};
+    Sfx.zap(r.lamps.length, streak, chain); buzz([15, 40, 25]);
+    await wait(RM ? 150 : 300);
+    const mult = r.lamps.length * Math.min(streak, 5) * chain;
+    const gain = (r.wires.length * 10 + r.lamps.length * 25) * mult
+               + (r.fuses.length * 50 + blast.size * 20 + r.diodes.length * 40) * Math.min(Math.max(streak, 1), 5);
+    let cx = 0, cy = 0;
+    for (const i of r.lamps){ cx += i % N; cy += (i / N) | 0; }
+    cx /= r.lamps.length; cy /= r.lamps.length;
+    if (r.fuses.length){
+      Sfx.boom(); buzz(120);
+      shakeT = performance.now();
+      for (const f of r.fuses) rings.push({gx:f % N, gy:(f / N) | 0, t0:performance.now()});
+    }
+    for (const i of r.wires){ burst(i, 3); board[i] = null; }
+    for (const i of r.lamps){ burst(i, 10); board[i] = null; }
+    for (const i of r.fuses){ burst(i, 14); board[i] = null; }
+    for (const i of r.diodes){ burst(i, 8); board[i] = null; }
+    for (const i of blast){ burst(i, 4); board[i] = null; }
+    flash = null;
+    score += gain; lit += r.lamps.length;
+    const tags = [];
+    if (r.fuses.length) tags.push(T('tag.fuse'));
+    if (r.diodes.length) tags.push(T('tag.diodes', r.diodes.length));
+    if (r.lamps.length > 1) tags.push(T('tag.lamps', r.lamps.length));
+    if (streak > 1) tags.push(T('tag.streak', Math.min(streak, 5)));
+    if (chain > 1) tags.push(T('tag.chain'));
+    floats.push({gx:cx, gy:cy, text:'+' + gain, sub:tags.join(' · '), t0:performance.now()});
+    if (!tut && lit < D(level).goal) spawnLamps();
+    if (!tut){ spawnFuses(); spawnDiodes(); }
+    refresh(); updateHud();
+    await wait(RM ? 60 : 110);
+    if (lit >= D(level).goal) break;
+  }
+  if (!chain) streak = 0;
+
+  if (tut){
+    if (chain){ await wait(RM ? 0 : 380); tutNext(); }
+    busy = false;
+    return;
+  }
+
+  if (lit >= D(level).goal){
+    await wait(RM ? 0 : 280);
+    const bonus = 100 * level;
+    score += bonus;
+    Sfx.level(); buzz([20, 60, 20, 60, 40]);
+    updateHud();
+    try { localStorage.setItem('devreKapat.level', level + 1); } catch (e) {}
+    const next = level + 1, ns = D(next).size;
+    const nt = THEMES.find(t => t.unlock === next && maxLevel < next);
+    showOverlay({
+      tag:T('lv.tag', level),
+      title:ns > N ? T('lv.grows') : T('lv.done'),
+      text:T('lv.bonus', bonus) + (ns > N ? T('lv.next', ns) : '') + (nt ? T('lv.color', T('th.' + nt.id)) : ''),
+      big:score,
+      quote:quoteFor(level),
+      main:[T('lv.continue'), () => startLevel(next)],
+    });
+    busy = false;
+    return;
+  }
+
+  if (tray.every(p => !p)) tray = makeTray();
+  refresh(); updateHud();
+  if (!tray.some((p, i) => p && fits[i])){
+    lives--;
+    livesEl.classList.remove('hit'); void livesEl.offsetWidth; livesEl.classList.add('hit');
+    if (lives > 0){
+      // lose a life: wipe the wires, keep batteries, lamps and progress
+      Sfx.life(); buzz(90);
+      const mid = (N - 1) / 2;
+      floats.push({gx:mid, gy:mid, text:T('life.lost'), sub:T('life.sub'), t0:performance.now()});
+      for (let i = 0; i < N * N; i++) if (board[i] && (board[i].t === 'wire' || board[i].t === 'via')){ burst(i, 2); board[i] = null; }
+      streak = 0;
+      spawnLamps();
+      spawnFuses();
+      spawnDiodes();
+      tray = makeTray();
+      refresh(); updateHud();
+      await wait(RM ? 0 : 250);
+    } else {
+      over = true;
+      updateHud();
+      Sfx.over(); buzz([80, 60, 120]);
+      showOverlay({
+        tag:T('lv.tag', level),
+        title:T('out.title'),
+        text:T('out.text', D(level).goal, lit),
+        big:score,
+        main:[T('out.retry'), retryWithFullLives],
+        alt:[T('out.fromOne'), newRun],
+      });
+    }
+  }
+  busy = false;
+}
+function burst(i, n){
+  if (RM) return;
+  const x = i % N + .5, y = ((i / N) | 0) + .5, t0 = performance.now();
+  for (let k = 0; k < n; k++){
+    const a = Math.random() * Math.PI * 2, v = .8 + Math.random() * 2.2;
+    parts.push({x, y, vx:Math.cos(a) * v, vy:Math.sin(a) * v - 1, t0, life:420 + Math.random() * 380});
+  }
+}
+
+/* ---------- canvas ---------- */
+const $ = id => document.getElementById(id);
+const stage = $('stage'), cv = $('cv'), ctx = cv.getContext('2d');
+const scoreEl = $('score'), bestEl = $('best'), livesEl = $('lives');
+const FONT = '-apple-system, BlinkMacSystemFont, "SF Pro Display", Inter, "Segoe UI", sans-serif';
+const lvlCapEl = $('lvlCap'), goalLblEl = $('goalLbl'), goalEl = $('goalTxt'), pipsEl = $('pips');
+const overEl = $('over'), ovTag = $('ovTag'), ovTitle = $('ovTitle'), ovText = $('ovText'), ovBig = $('ovBig'), ovMain = $('ovMain'), ovAlt = $('ovAlt');
+let W, H, pad, cell, unit, BX, BY, TY, TH, SW;
+
+// board keeps the same pixel size; cells get bigger on small boards. `unit` = an 8x8 cell, used for the tray.
+// canvas height = 1.3625 W + 10.2 (board W-16, gap 16, tray 0.3625 (W-16), pads), so fit W to the height left on screen
+function layout(){
+  const top = stage.getBoundingClientRect().top + window.scrollY;
+  const bottom = (parseFloat(getComputedStyle(document.body).paddingBottom) || 0)
+               + (parseFloat(getComputedStyle(document.documentElement).paddingBottom) || 0);
+  const byHeight = (window.innerHeight - top - bottom - 10.2) / 1.3625;
+  W = Math.max(240, Math.min(stage.clientWidth, 460, byHeight));
+  pad = 8; unit = (W - 2 * pad) / 8; cell = (W - 2 * pad) / N; BX = pad; BY = pad;
+  TY = BY + N * cell + 16; TH = unit * 2.9; SW = (W - 2 * pad) / 3;
+  H = TY + TH + pad;
+  const dpr = window.devicePixelRatio || 1;
+  cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+  cv.style.width = W + 'px'; cv.style.height = H + 'px';
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+function rr(x, y, w, h, r){
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
+function stubs(x, y, s, m, ends, color, glow, from){
+  const cx = x + s / 2, cy = y + s / 2;
+  ctx.save();
+  ctx.strokeStyle = color; ctx.lineWidth = s * .2; ctx.lineCap = 'butt';
+  if (glow){ ctx.shadowColor = C.live; ctx.shadowBlur = s * .4 * glow; }
+  ctx.beginPath();
+  for (const d of DIRS){
+    if (!(m & d.b)) continue;
+    const len = (ends & d.b) ? s * .34 : s / 2;
+    ctx.moveTo(cx + d.dx * from, cy + d.dy * from);
+    ctx.lineTo(cx + d.dx * len, cy + d.dy * len);
+  }
+  ctx.stroke();
+  ctx.restore();
+  for (const d of DIRS){
+    if (!(m & d.b) || !(ends & d.b)) continue;
+    const px = cx + d.dx * s * .34, py = cy + d.dy * s * .34;
+    ctx.beginPath(); ctx.arc(px, py, s * .1, 0, 7);
+    ctx.fillStyle = C['mask-deep']; ctx.fill();
+    ctx.lineWidth = s * .055; ctx.strokeStyle = color; ctx.stroke();
+  }
+}
+function drawEmpty(x, y, s){
+  ctx.save(); ctx.globalAlpha = .55;
+  rr(x + s * .08, y + s * .08, s * .84, s * .84, s * .14);
+  ctx.strokeStyle = C['mask-hi']; ctx.lineWidth = 1; ctx.stroke();
+  ctx.beginPath(); ctx.arc(x + s / 2, y + s / 2, s * .05, 0, 7); ctx.fillStyle = C['mask-hi']; ctx.fill();
+  ctx.restore();
+}
+function drawWire(x, y, s, m, ends, o){
+  ctx.save();
+  if (o.alpha) ctx.globalAlpha = o.alpha;
+  rr(x + s * .05, y + s * .05, s * .9, s * .9, s * .16);
+  ctx.fillStyle = C['mask-hi']; ctx.fill();
+  let color = o.powered ? C.live : C.copper, glow = o.powered ? .6 : 0;
+  if (o.flash){ color = '#fff4cf'; glow = 1.4 + o.pulse; }
+  stubs(x, y, s, m, ends, color, glow, 0);
+  ctx.beginPath(); ctx.arc(x + s / 2, y + s / 2, s * .14, 0, 7); ctx.fillStyle = color; ctx.fill();
+  ctx.restore();
+}
+function drawBattery(x, y, s){
+  const cx = x + s / 2, cy = y + s / 2, r = s * .34;
+  rr(x + s * .05, y + s * .05, s * .9, s * .9, s * .16);
+  ctx.fillStyle = C['mask-hi']; ctx.fill();
+  stubs(x, y, s, 15, 0, C.live, .5, r);
+  ctx.save();
+  ctx.shadowColor = C.gold; ctx.shadowBlur = s * .25;
+  ctx.beginPath(); ctx.arc(cx, cy, r, 0, 7); ctx.fillStyle = C['mask-deep']; ctx.fill();
+  ctx.lineWidth = s * .07; ctx.strokeStyle = C.gold; ctx.stroke();
+  ctx.restore();
+  ctx.strokeStyle = C.silk; ctx.lineWidth = s * .06; ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(cx - s * .06, cy - s * .17); ctx.lineTo(cx - s * .06, cy + s * .17);
+  ctx.moveTo(cx + s * .08, cy - s * .09); ctx.lineTo(cx + s * .08, cy + s * .09);
+  ctx.stroke();
+  ctx.fillStyle = C.gold; ctx.font = `700 ${s * .2}px ${FONT}`;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText('+', cx - s * .2, cy - s * .15);
+}
+function drawLamp(x, y, s, o){
+  const cx = x + s / 2, cy = y + s / 2;
+  let k = 1;
+  if (o.born && !RM){ const t = Math.max(0, Math.min(1, (o.now - o.born) / 320)); k = 1 - Math.pow(1 - t, 3); }
+  const r = Math.max(.5, s * .3 * k);
+  rr(x + s * .05, y + s * .05, s * .9, s * .9, s * .16);
+  ctx.fillStyle = C['mask-hi']; ctx.fill();
+  stubs(x, y, s, 15, 0, o.lit ? '#fff4cf' : o.powered ? C.live : C.copper, o.lit ? 1.4 : o.powered ? .5 : 0, r);
+  ctx.save();
+  if (o.lit){ ctx.shadowColor = C.live; ctx.shadowBlur = s * (.8 + .6 * o.pulse); }
+  else if (o.hint){ ctx.shadowColor = C.live; ctx.shadowBlur = s * .5 * o.pulse; }
+  ctx.beginPath(); ctx.arc(cx, cy, r, 0, 7);
+  ctx.fillStyle = o.lit ? C.live : C['mask-deep']; ctx.fill();
+  ctx.lineWidth = s * .06; ctx.strokeStyle = o.lit ? '#fff4cf' : C.silk; ctx.stroke();
+  ctx.restore();
+  const q = r * .62;
+  ctx.strokeStyle = o.lit ? C['mask-deep'] : (o.hint ? C.live : C.silk);
+  ctx.lineWidth = s * .055; ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(cx - q, cy - q); ctx.lineTo(cx + q, cy + q);
+  ctx.moveTo(cx + q, cy - q); ctx.lineTo(cx - q, cy + q);
+  ctx.stroke();
+}
+function drawPiece(p, ox, oy, s, o){
+  for (const c of p.cells){
+    if (c.via) drawVia(ox + c.x * s, oy + c.y * s, s, {alpha:o.alpha, ends:pieceEnds(p, c)});
+    else drawWire(ox + c.x * s, oy + c.y * s, s, c.m, pieceEnds(p, c), o);
+  }
+}
+// true when powered current reaches this diode from its cathode side (connected the wrong way round)
+function reverseFed(i){
+  const c = board[i], kb = c.m & ~c.a, d = DIRS.find(o => o.b === kb);
+  const nx = i % N + d.dx, ny = ((i / N) | 0) + d.dy;
+  if (!inB(nx, ny)) return false;
+  const j = idx(nx, ny), nb = board[j];
+  if (!nb || !(maskOf(nb) & OPP[kb])) return false;
+  // check the neighbour's own channel facing us (a bridge has two), and that it actually feeds current our way
+  // (a neighbouring diode only drives out of its cathode)
+  const ch = chanFor(nb, OPP[kb]);
+  return pnodes.has(j * 2 + ch) && !!(chanMask(nb, ch) & OPP[kb]);
+}
+// diode: schematic symbol, triangle points from anode to cathode bar
+function drawDiode(x, y, s, c, o){
+  const cx = x + s / 2, cy = y + s / 2;
+  let k = 1;
+  if (c.born && !RM){ const t = Math.max(0, Math.min(1, (o.now - c.born) / 320)); k = 1 - Math.pow(1 - t, 3); }
+  rr(x + s * .05, y + s * .05, s * .9, s * .9, s * .16);
+  ctx.fillStyle = C['mask-hi']; ctx.fill();
+  const col = o.lit ? '#fff4cf' : o.powered ? C.live : C.copper;
+  stubs(x, y, s, c.m, o.ends, col, o.lit ? 1.4 : o.powered ? .5 : 0, s * .2);
+  const d = DIRS.find(q => q.b === (c.m & ~c.a));
+  const ux = d.dx, uy = d.dy, px = -uy, py = ux, L = s * .2 * k, w = s * .2 * k;
+  const sym = o.lit ? '#fff4cf' : o.reverse ? C.fuse : o.powered ? C.live : C.silk;
+  ctx.save();
+  if (o.lit || o.powered){ ctx.shadowColor = C.live; ctx.shadowBlur = s * (o.lit ? .9 : .35); }
+  else if (o.reverse){ ctx.shadowColor = C.fuse; ctx.shadowBlur = s * .45 * o.pulse; }
+  else if (o.hint){ ctx.shadowColor = C.live; ctx.shadowBlur = s * .5 * o.pulse; }
+  ctx.beginPath();
+  ctx.moveTo(cx - ux * L + px * w, cy - uy * L + py * w);
+  ctx.lineTo(cx - ux * L - px * w, cy - uy * L - py * w);
+  ctx.lineTo(cx + ux * L, cy + uy * L);
+  ctx.closePath(); ctx.fillStyle = sym; ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(cx + ux * L + px * w, cy + uy * L + py * w);
+  ctx.lineTo(cx + ux * L - px * w, cy + uy * L - py * w);
+  ctx.lineWidth = s * .07; ctx.lineCap = 'round'; ctx.strokeStyle = sym; ctx.stroke();
+  ctx.restore();
+}
+// fuse: IEC symbol (rectangle with the conductor through it), conducts on all four sides
+function drawFuse(x, y, s, o){
+  const cx = x + s / 2, cy = y + s / 2;
+  let k = 1;
+  if (o.born && !RM){ const t = Math.max(0, Math.min(1, (o.now - o.born) / 320)); k = 1 - Math.pow(1 - t, 3); }
+  rr(x + s * .05, y + s * .05, s * .9, s * .9, s * .16);
+  ctx.fillStyle = C['mask-hi']; ctx.fill();
+  const col = o.lit ? '#fff4cf' : o.powered ? C.live : C.copper;
+  stubs(x, y, s, 15, 0, col, o.lit ? 1.4 : o.powered ? .5 : 0, s * .14);
+  const w = Math.max(1, s * .6 * k), h = Math.max(1, s * .3 * k);
+  ctx.save();
+  if (o.lit){ ctx.shadowColor = C.fuse; ctx.shadowBlur = s * (.8 + .6 * o.pulse); }
+  else if (o.hint){ ctx.shadowColor = C.fuse; ctx.shadowBlur = s * .55 * o.pulse; }
+  rr(cx - w / 2, cy - h / 2, w, h, h * .3);
+  ctx.fillStyle = o.lit ? C.fuse : C['mask-deep']; ctx.fill();
+  ctx.lineWidth = s * .055; ctx.strokeStyle = C.fuse; ctx.stroke();
+  ctx.restore();
+  ctx.strokeStyle = o.lit ? C['mask-deep'] : C.fuse; ctx.lineWidth = s * .05; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(cx - w * .38, cy); ctx.lineTo(cx + w * .38, cy); ctx.stroke();
+}
+// bridge: horizontal trace on top, vertical trace drops through two vias and runs underneath (dashed)
+function drawVia(x, y, s, o){
+  ctx.save();
+  if (o.alpha) ctx.globalAlpha = o.alpha;
+  rr(x + s * .05, y + s * .05, s * .9, s * .9, s * .16);
+  ctx.fillStyle = C['mask-hi']; ctx.fill();
+  const cx = x + s / 2, cy = y + s / 2, ends = o.ends || 0, vy = s * .25;
+  const hot = '#fff4cf';
+  const colH = o.flash ? hot : o.pH ? C.live : C.copper, colV = o.flash ? hot : o.pV ? C.live : C.copper;
+  ctx.save();
+  ctx.strokeStyle = colV; ctx.lineWidth = s * .085; ctx.setLineDash([s * .065, s * .06]); ctx.globalAlpha *= .75;
+  ctx.beginPath(); ctx.moveTo(cx, cy - vy); ctx.lineTo(cx, cy + vy); ctx.stroke();
+  ctx.restore();
+  // vertical: only connected sides run from the via ring to the edge; a loose side simply ends at its via ring
+  stubs(x, y, s, 5 & ~ends, 0, colV, o.flash ? 1.4 : o.pV ? .6 : 0, vy);
+  stubs(x, y, s, 10, ends & 10, colH, o.flash ? 1.4 : o.pH ? .6 : 0, 0);
+  for (const sg of [-1, 1]){
+    ctx.beginPath(); ctx.arc(cx, cy + sg * vy, s * .1, 0, 7);
+    ctx.fillStyle = C['mask-deep']; ctx.fill();
+    ctx.lineWidth = s * .06; ctx.strokeStyle = colV; ctx.stroke();
+  }
+  ctx.restore();
+}
+function trayLayout(i){
+  const p = tray[i]; if (!p) return null;
+  const s = Math.min(unit * .75, SW * .84 / p.w, TH * .8 / p.h);
+  return {s, ox:BX + i * SW + (SW - p.w * s) / 2, oy:TY + (TH - p.h * s) / 2};
+}
+
+function frame(now){
+  requestAnimationFrame(frame);
+  ctx.save();
+  try { draw(now); } catch (e) { console.error(e); }
+  ctx.restore();
+}
+function draw(now){
+  const pulse = .5 + .5 * Math.sin(now / 160);
+  ctx.clearRect(0, 0, W, H);
+  ctx.fillStyle = C['mask-deep']; ctx.fillRect(0, 0, W, H);
+  if (!RM && now - shakeT < 280){
+    const a = (1 - (now - shakeT) / 280) * cell * .07;
+    ctx.translate((Math.random() - .5) * 2 * a, (Math.random() - .5) * 2 * a);
+  }
+
+  rr(BX - 4, BY - 4, N * cell + 8, N * cell + 8, 14);
+  ctx.fillStyle = C.mask; ctx.fill();
+  ctx.strokeStyle = C['mask-hi']; ctx.lineWidth = 1; ctx.stroke();
+
+  const pv = drag && drag.valid ? drag.preview : null;
+  for (let i = 0; i < N * N; i++){
+    const x = BX + (i % N) * cell, y = BY + ((i / N) | 0) * cell, c = board[i];
+    const fl = flash && flash.cells.has(i);
+    if (!c) drawEmpty(x, y, cell);
+    else if (c.t === 'wire') drawWire(x, y, cell, c.m, looseEnds(board, i), {powered:powered.has(i), flash:fl, pulse});
+    else if (c.t === 'via') drawVia(x, y, cell, {ends:looseEnds(board, i), pH:pnodes.has(i * 2), pV:pnodes.has(i * 2 + 1), flash:fl});
+    else if (c.t === 'diode') drawDiode(x, y, cell, c, {powered:powered.has(i), lit:fl, now, pulse,
+      hint:pv && pv.cells.has(i), ends:looseEnds(board, i), reverse:!powered.has(i) && reverseFed(i)});
+    else if (c.t === 'fuse') drawFuse(x, y, cell, {powered:powered.has(i), lit:fl, born:c.born, now, pulse, hint:pv && pv.cells.has(i)});
+    else if (c.t === 'bat') drawBattery(x, y, cell);
+    else drawLamp(x, y, cell, {powered:powered.has(i), lit:fl, born:c.born, now, pulse, hint:pv && pv.cells.has(i)});
+  }
+
+  if (drag && drag.moved && drag.valid){
+    const p = drag.piece;
+    for (const c of p.cells){
+      const i = idx(drag.gx + c.x, drag.gy + c.y);
+      const x = BX + (drag.gx + c.x) * cell, y = BY + (drag.gy + c.y) * cell;
+      if (c.via) drawVia(x, y, cell, {alpha:.5, ends:looseEnds(pv.board, i), pH:pv.pnodes.has(i * 2), pV:pv.pnodes.has(i * 2 + 1)});
+      else drawWire(x, y, cell, c.m, looseEnds(pv.board, i), {alpha:.5, powered:pv.powered.has(i)});
+    }
+    if (pv.cells.size){
+      ctx.save();
+      ctx.strokeStyle = C.live; ctx.globalAlpha = .35 + .5 * pulse; ctx.lineWidth = 2;
+      for (const i of pv.cells){
+        rr(BX + (i % N) * cell + 2, BY + ((i / N) | 0) * cell + 2, cell - 4, cell - 4, cell * .18);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+  }
+
+  for (let k = parts.length - 1; k >= 0; k--){
+    const p = parts[k], t = (now - p.t0) / p.life;
+    if (t >= 1){ parts.splice(k, 1); continue; }
+    if (t < 0) continue;
+    const tt = (now - p.t0) / 1000;
+    const x = BX + (p.x + p.vx * tt) * cell, y = BY + (p.y + p.vy * tt + 2.2 * tt * tt) * cell;
+    ctx.globalAlpha = 1 - t; ctx.fillStyle = C.live;
+    ctx.fillRect(x - 2, y - 2, 4, 4);
+  }
+  ctx.globalAlpha = 1;
+
+  for (let k = rings.length - 1; k >= 0; k--){
+    const g = rings[k], t = (now - g.t0) / 480;
+    if (t >= 1){ rings.splice(k, 1); continue; }
+    if (t < 0) continue;
+    ctx.save();
+    ctx.globalAlpha = 1 - t; ctx.strokeStyle = C.fuse; ctx.lineWidth = cell * .14 * (1 - t) + 1;
+    ctx.beginPath(); ctx.arc(BX + (g.gx + .5) * cell, BY + (g.gy + .5) * cell, cell * (.3 + 1.5 * t), 0, 7); ctx.stroke();
+    ctx.restore();
+  }
+
+  for (let k = floats.length - 1; k >= 0; k--){
+    const f = floats[k], t = Math.max(0, (now - f.t0) / 1100);
+    if (t >= 1){ floats.splice(k, 1); continue; }
+    const x = BX + (f.gx + .5) * cell, y = BY + (f.gy + .5) * cell - t * cell * 1.2;
+    ctx.globalAlpha = t < .7 ? 1 : 1 - (t - .7) / .3;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.font = `800 ${unit * .6}px ${FONT}`;
+    ctx.lineWidth = 5; ctx.strokeStyle = C['mask-deep']; ctx.strokeText(f.text, x, y);
+    ctx.fillStyle = C.live; ctx.fillText(f.text, x, y);
+    if (f.sub){
+      ctx.font = `600 ${unit * .28}px ${FONT}`;
+      ctx.lineWidth = 4; ctx.strokeText(f.sub, x, y + unit * .5);
+      ctx.fillStyle = C.silk; ctx.fillText(f.sub, x, y + unit * .5);
+    }
+  }
+  ctx.globalAlpha = 1;
+
+  for (let i = 0; i < 3; i++){
+    const sx = BX + i * SW;
+    rr(sx + 4, TY, SW - 8, TH, 18);
+    ctx.fillStyle = C.mask; ctx.fill();
+    if (!tray[i] || (drag && drag.moved && drag.slot === i)) continue;
+    const L = trayLayout(i);
+    drawPiece(tray[i], L.ox, L.oy, L.s, {alpha:fits[i] ? 1 : .32});
+  }
+
+  if (drag && drag.moved){
+    drawPiece(drag.piece || tray[drag.slot], drag.px, drag.py, cell, {alpha:.95});
+  }
+
+  if (tut && !drag && !busy && overEl.hidden) drawHand(now, pulse);
+}
+// tutorial hint: a finger carries a ghost of the part from the tray to its target
+function drawHand(now, pulse){
+  const t = tut.targets.find(o => tray[o.slot]);
+  if (!t) return;
+  const p = tray[t.slot], L = trayLayout(t.slot);
+  ctx.save();
+  ctx.strokeStyle = C.live; ctx.lineWidth = 2; ctx.setLineDash([6, 5]); ctx.globalAlpha = .35 + .45 * pulse;
+  for (const c of p.cells){
+    rr(BX + (t.gx + c.x) * cell + 4, BY + (t.gy + c.y) * cell + 4, cell - 8, cell - 8, cell * .18);
+    ctx.stroke();
+  }
+  ctx.restore();
+  const fx = L.ox + p.w * L.s / 2, fy = L.oy + p.h * L.s / 2;
+  const tx = BX + (t.gx + p.w / 2) * cell, ty = BY + (t.gy + p.h / 2) * cell;
+  const ph = (now % 2200) / 2200;
+  let k = 1, a = 1;
+  if (ph < .15){ k = 0; a = ph / .15; }
+  else if (ph < .7){ const u = (ph - .15) / .55; k = u < .5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2; }
+  else if (ph >= .85) a = 1 - (ph - .85) / .15;
+  const x = fx + (tx - fx) * k, y = fy + (ty - fy) * k, s = L.s + (cell - L.s) * k;
+  ctx.save();
+  ctx.globalAlpha = .45 * a;
+  drawPiece(p, x - p.w * s / 2, y - p.h * s / 2, s, {});
+  ctx.globalAlpha = .92 * a;
+  ctx.beginPath(); ctx.arc(x + 12, y + 16, 15, 0, 7);
+  ctx.fillStyle = C.silk; ctx.fill();
+  ctx.lineWidth = 3; ctx.strokeStyle = C['mask-deep']; ctx.globalAlpha = .4 * a; ctx.stroke();
+  ctx.restore();
+}
+
+/* ---------- input ---------- */
+function pos(e){ const r = cv.getBoundingClientRect(); return {x:e.clientX - r.left, y:e.clientY - r.top}; }
+function slotAt(x, y){
+  if (y < TY - 6 || y > TY + TH + 6) return -1;
+  const s = Math.floor((x - BX) / SW);
+  return s >= 0 && s < 3 ? s : -1;
+}
+// openings of the placed part that meet an existing neighbour
+function links(b, q, gx, gy){
+  let n = 0;
+  for (const c of q.cells){
+    const x = gx + c.x, y = gy + c.y;
+    for (const d of DIRS){
+      if (!(c.m & d.b)) continue;
+      const nx = x + d.dx, ny = y + d.dy;
+      if (!inB(nx, ny) || q.cells.some(o => gx + o.x === nx && gy + o.y === ny)) continue;
+      const nb = b[idx(nx, ny)];
+      if (nb && (maskOf(nb) & OPP[d.b])) n++;
+    }
+  }
+  return n;
+}
+// smart placement: at the hovered spot, try all 4 rotations and keep the one that connects best
+function updateDrag(){
+  const base = tray[drag.slot];
+  const off = drag.touch ? unit * 1.6 : 0;
+  const cx = drag.x, cy = drag.y - off;
+  if (tut){
+    // tutorial: only the shown target counts, with a forgiving one-cell snap
+    const t = tut.targets.find(o => o.slot === drag.slot);
+    const gx = Math.round((cx - base.w * cell / 2 - BX) / cell), gy = Math.round((cy - base.h * cell / 2 - BY) / cell);
+    const ok = !!t && Math.abs(gx - t.gx) <= 1 && Math.abs(gy - t.gy) <= 1 && canPlace(board, base, t.gx, t.gy);
+    drag.piece = base; drag.valid = ok;
+    if (ok){
+      drag.gx = t.gx; drag.gy = t.gy;
+      const b = withPiece(board, base, t.gx, t.gy), r = closedCircuits(b);
+      drag.preview = {board:b, powered:r.powered, pnodes:r.pnodes, cells:r.cells};
+    } else drag.preview = null;
+    drag.px = cx - base.w * cell / 2; drag.py = cy - base.h * cell / 2;
+    return;
+  }
+  const rots = [base];
+  for (let k = 0; k < 3; k++) rots.push(rotatePiece(rots[k]));
+  const at = rots.map(q => [Math.round((cx - q.w * cell / 2 - BX) / cell), Math.round((cy - q.h * cell / 2 - BY) / cell)]);
+  const sig = at.join('|');
+  if (sig !== drag.sig){
+    drag.sig = sig;
+    const basePow = powered.size;
+    let best = null;
+    rots.forEach((q, ri) => {
+      const [gx, gy] = at[ri];
+      if (!canPlace(board, q, gx, gy)) return;
+      const b = withPiece(board, q, gx, gy), r = closedCircuits(b);
+      const sc = (r.lamps.length ? 1000 : 0) + (r.powered.size - basePow) * 10 + links(b, q, gx, gy) * 3 + (ri === 0 ? 1 : 0);
+      if (!best || sc > best.sc) best = {sc, q, gx, gy, b, r};
+    });
+    drag.valid = !!best;
+    if (best){
+      drag.piece = best.q; drag.gx = best.gx; drag.gy = best.gy;
+      drag.preview = {board:best.b, powered:best.r.powered, pnodes:best.r.pnodes, cells:best.r.cells};
+    } else { drag.piece = base; drag.preview = null; }
+  }
+  const p = drag.piece || base;
+  drag.px = cx - p.w * cell / 2;
+  drag.py = cy - p.h * cell / 2;
+}
+cv.addEventListener('pointerdown', e => {
+  if (busy || over || !overEl.hidden) return;
+  const {x, y} = pos(e), slot = slotAt(x, y);
+  if (slot < 0 || !tray[slot]) return;
+  e.preventDefault();
+  cv.setPointerCapture(e.pointerId);
+  Sfx.unlock();
+  drag = {slot, sx:x, sy:y, x, y, moved:false, touch:e.pointerType !== 'mouse', gx:null, gy:null, valid:false, preview:null, piece:null, sig:null};
+});
+cv.addEventListener('pointermove', e => {
+  if (!drag) return;
+  const {x, y} = pos(e);
+  drag.x = x; drag.y = y;
+  if (!drag.moved && Math.hypot(x - drag.sx, y - drag.sy) > 8){ drag.moved = true; cv.style.cursor = 'grabbing'; Sfx.pick(); }
+  if (drag.moved) updateDrag();
+});
+cv.addEventListener('pointerup', () => {
+  if (!drag) return;
+  const d = drag; drag = null; cv.style.cursor = 'grab';
+  if (!d.moved){
+    if (tut) return;
+    tray[d.slot] = rotatePiece(tray[d.slot]);
+    fits[d.slot] = anyFits(tray[d.slot]);
+    Sfx.rotate(); buzz(6);
+  } else if (d.valid){
+    tray[d.slot] = d.piece;
+    commit(d.slot, d.piece, d.gx, d.gy);
+  } else if (d.y < TY - 6){
+    Sfx.bad();
+  }
+});
+cv.addEventListener('pointercancel', () => { drag = null; cv.style.cursor = 'grab'; });
+cv.addEventListener('contextmenu', e => e.preventDefault());
+/* info sheet: how to play + restart options */
+const sheetEl = $('sheet'), fromOneBtn = $('fromOne'), fromOneNote = $('fromOneNote');
+function disarmFromOne(){ fromOneBtn.classList.remove('armed'); fromOneBtn.textContent = T('menu.fromOne'); fromOneNote.hidden = true; }
+function openSheet(){ Sfx.unlock(); disarmFromOne(); sheetEl.hidden = false; $('sheetClose').focus({preventScroll:true}); }
+function closeSheet(){ sheetEl.hidden = true; disarmFromOne(); }
+$('info').addEventListener('click', openSheet);
+$('toHome').addEventListener('click', () => { closeSheet(); showHome(); });
+$('homeBtn').addEventListener('click', () => { Sfx.unlock(); Sfx.rotate(); showHome(); });
+/* ---------- test menu (level jump etc.). build_www.mjs --release switches it off ---------- */
+const TEST_MENU = false;
+const devSheet = $('devSheet');
+function devSay(t){ $('devMsg').textContent = t; }
+function openDev(){
+  if (!TEST_MENU) return;
+  Sfx.unlock(); devSay('');
+  $('devLv').value = level;
+  devSheet.hidden = false;
+}
+function closeDev(){ devSheet.hidden = true; }
+function saveMax(){ try { localStorage.setItem('devreKapat.maxLevel', maxLevel); } catch (e) {} }
+function devGo(n){
+  n = Math.max(1, Math.min(99, Math.floor(n) || 1));
+  closeDev(); closeSheet(); hideHome();
+  score = 0; lives = MAX_LIVES; tut = null;
+  startLevel(n);
+}
+let emblemTaps = 0, emblemT = 0;
+$('emblem').addEventListener('click', () => {
+  const now = performance.now();
+  emblemTaps = now - emblemT < 700 ? emblemTaps + 1 : 1;
+  emblemT = now;
+  if (emblemTaps >= 5){ emblemTaps = 0; openDev(); }
+});
+$('devClose').addEventListener('click', closeDev);
+devSheet.addEventListener('click', e => { if (e.target === devSheet) closeDev(); });
+$('devGo').addEventListener('click', () => devGo(+$('devLv').value));
+$('devLv').addEventListener('keydown', e => { if (e.key === 'Enter') devGo(+$('devLv').value); });
+$('devChips').addEventListener('click', e => { const b = e.target.closest('[data-lv]'); if (b) devGo(+b.dataset.lv); });
+$('devColors').addEventListener('click', () => {
+  maxLevel = Math.max(maxLevel, THEMES[THEMES.length - 1].unlock); saveMax(); renderSwatches();
+  devSay(T('dev.colorsDone'));
+});
+$('devIntro').addEventListener('click', () => {
+  seenVia = seenFuse = seenDiode = false;
+  try { ['seenVia', 'seenFuse', 'seenDiode'].forEach(k => localStorage.removeItem('devreKapat.' + k)); } catch (e) {}
+  devSay(T('dev.introDone'));
+});
+$('devTut').addEventListener('click', () => {
+  tutDone = false;
+  try { localStorage.removeItem('devreKapat.tut'); } catch (e) {}
+  devSay(T('dev.tutDone'));
+  if (!$('home').hidden) showHome();
+});
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !devSheet.hidden) closeDev(); });
+window.addEventListener('hashchange', () => { if (TEST_MENU && location.hash === '#test') openDev(); });
+
+$('swatches').addEventListener('click', e => {
+  const b = e.target.closest('.sw');
+  if (!b) return;
+  const t = THEMES.find(o => o.id === b.dataset.id);
+  Sfx.unlock();
+  if (t.unlock > maxLevel){ Sfx.bad(); renderSwatches(T('sw.locked', T('th.' + t.id), t.unlock)); return; }
+  applyTheme(t.id); Sfx.rotate(); renderSwatches();
+});
+$('hPlay').addEventListener('click', () => {
+  Sfx.unlock(); hideHome();
+  if (!tutDone) startTutorial(0);
+});
+$('hAlt').addEventListener('click', () => {
+  Sfx.unlock();
+  if (!tutDone){ hideHome(); finishTutorial(false); }
+  else openSheet();
+});
+$('sheetClose').addEventListener('click', closeSheet);
+sheetEl.addEventListener('click', e => { if (e.target === sheetEl) closeSheet(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !sheetEl.hidden) closeSheet(); });
+$('restart').addEventListener('click', () => { closeSheet(); if (!busy) retryLevel(); });
+$('replayTut').addEventListener('click', () => { closeSheet(); if (!busy) startTutorial(0); });
+fromOneBtn.addEventListener('click', () => {
+  if (!fromOneBtn.classList.contains('armed')){
+    fromOneBtn.classList.add('armed'); fromOneBtn.textContent = T('menu.fromOneYes'); fromOneNote.hidden = false;
+    return;
+  }
+  closeSheet(); if (!busy) newRun();
+});
+$('skipTut').addEventListener('click', () => finishTutorial(false));
+const muteBtn = $('mute');
+function paintMute(){
+  muteBtn.innerHTML = Sfx.muted
+    ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="m22 9-6 6M16 9l6 6"/></svg>'
+    : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg>';
+  muteBtn.setAttribute('aria-label', Sfx.muted ? T('unmute') : T('mute'));
+}
+muteBtn.addEventListener('click', () => { Sfx.setMuted(!Sfx.muted); Sfx.unlock(); paintMute(); if (!Sfx.muted) Sfx.rotate(); });
+paintMute();
+
+// apply the current language to every marked element and to the texts drawn by code
+function applyLang(){
+  document.documentElement.lang = lang;
+  document.title = T('title');
+  document.querySelectorAll('[data-i18n]').forEach(el => { el.textContent = T(el.dataset.i18n); });
+  document.querySelectorAll('[data-i18n-aria]').forEach(el => el.setAttribute('aria-label', T(el.dataset.i18nAria)));
+  paintMute(); paintCoach(); disarmFromOne();
+  if (board) updateHud();
+  if (!$('home').hidden) showHome();
+}
+function setLang(l){
+  lang = l;
+  try { localStorage.setItem('devreKapat.lang', l); } catch (e) {}
+  applyLang();
+}
+$('hLang').addEventListener('click', () => { Sfx.unlock(); setLang(lang === 'tr' ? 'en' : 'tr'); });
+$('langRow').addEventListener('click', () => setLang(lang === 'tr' ? 'en' : 'tr'));
+
+/* ---------- boot ---------- */
+function start(data){
+  applyTheme(theme);
+  applyLang();
+  if (data && data.N && Array.isArray(data.board) && data.board.length === data.N * data.N && Array.isArray(data.tray) && data.level){
+    N = data.N; board = data.board; tray = data.tray; score = data.score || 0; streak = data.streak || 0;
+    level = data.level; lit = data.lit || 0; levelStartScore = data.levelStartScore || 0;
+    if (data.lives) lives = data.lives;
+    refresh(); updateHud();
+  } else {
+    score = 0; startLevel(level);
+    showHome();
+    if (TEST_MENU && location.hash === '#test') openDev();
+  }
+  layout();
+  new ResizeObserver(() => layout()).observe(stage);
+  window.addEventListener('resize', layout);
+  requestAnimationFrame(frame);
+}
+const hot = window.claude && window.claude.hot;
+if (hot && typeof hot.snapshot === 'function'){
+  try { hot.snapshot(() => tut ? {} : ({N, board, tray, score, streak, level, lit, levelStartScore, lives})); } catch (e) {}
+}
+if (hot && typeof hot.ready === 'function') hot.ready(start);
+else start((hot && hot.data) || {});
+})();
+</script>
+
+</body>
+</html>

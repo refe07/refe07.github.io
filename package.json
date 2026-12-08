@@ -9,7 +9,8 @@
     "dev": "astro dev",
     "build": "astro build",
     "preview": "astro preview",
-    "astro": "astro"
+    "astro": "astro",
+    "oyun": "node scripts/devre-kapat-al.mjs"
   },
   "dependencies": {
     "@astrojs/sitemap": "^3.7.7",

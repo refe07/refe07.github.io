@@ -5,8 +5,8 @@ tarih: 2026-12-08
 yazar: refe
 durum: devam-ediyor
 motif: grafik
-oneCikan: true
-sira: 2
+oneCikan: false
+sira: 5
 etiketler: [yapay zekâ, finans, BIST]
 ---
 

@@ -5,6 +5,7 @@ import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
 import { SITE } from '../lib/site';
 import frauncesLatin from '@fontsource-variable/fraunces/files/fraunces-latin-opsz-normal.woff2?url';
+import frauncesItalik from '@fontsource-variable/fraunces/files/fraunces-latin-opsz-italic.woff2?url';
 import interLatin from '@fontsource-variable/inter/files/inter-latin-wght-normal.woff2?url';
 
 interface Props {
@@ -46,6 +47,7 @@ const ogGorsel = new URL(gorsel, Astro.site);
     <meta name="twitter:card" content="summary_large_image" />
 
     <link rel="preload" href={frauncesLatin} as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href={frauncesItalik} as="font" type="font/woff2" crossorigin />
     <link rel="preload" href={interLatin} as="font" type="font/woff2" crossorigin />
 
     <!-- Kayıtlı tema (açık/koyu), sayfa çizilmeden önce uygulanır (yanıp sönme olmasın diye) -->

@@ -45,7 +45,7 @@ const { sayilar } = Astro.props;
       Sakarya · Elektrik-Elektronik Mühendisliği
     </p>
 
-    <h1 id="hero-baslik" class="anim" style="--g: 80ms">
+    <h1 id="hero-baslik" class="anim-kay">
       Devreler, robotlar<br />
       ve biraz <em>yapay zekâ.</em>
     </h1>
@@ -203,6 +203,17 @@ const { sayilar } = Astro.props;
     }
   }
 
+  /* Başlık saydamlıktan başlamaz (ilk karede görünür olsun, sayfa hızlı açılmış sayılsın); sadece hafifçe kayar */
+  .anim-kay {
+    animation: kay 800ms var(--ease) both;
+  }
+
+  @keyframes kay {
+    from {
+      transform: translateY(12px);
+    }
+  }
+
   /* ---------- Sağdaki soluk devre çizimi ---------- */
   .dekor {
     position: absolute;
@@ -256,6 +267,7 @@ const { sayilar } = Astro.props;
 
   /* Hareket istemeyenler ve aynı oturumda tekrar gelenler için animasyon yok */
   @media (prefers-reduced-motion: reduce) {
+    .anim-kay,
     .anim,
     .iz-yol,
     .iz-via,
@@ -265,6 +277,7 @@ const { sayilar } = Astro.props;
     }
   }
 
+  :global(.acilis-goruldu) .anim-kay,
   :global(.acilis-goruldu) .anim,
   :global(.acilis-goruldu) .iz-yol,
   :global(.acilis-goruldu) .iz-via,
