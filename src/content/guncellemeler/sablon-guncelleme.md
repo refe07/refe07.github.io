@@ -4,6 +4,7 @@ ozet: "[buraya yaz: haberin tek cümlelik özeti]"
 tarih: 2026-12-06
 yazar: refe
 etiketler: [şablon]
+taslak: true # şablon: sitede gizli. Kopyalarken bu satırı sil
 # kaynakUrl: https://...   # haberin orijinal kaynağı
 ---
 
