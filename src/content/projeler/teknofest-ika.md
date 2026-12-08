@@ -6,6 +6,7 @@ yazar: refe
 durum: devam-ediyor
 motif: arac
 sira: 4
+taslak: true # sitede gizli; göstermek için bu satırı sil
 etiketler: [TEKNOFEST, takım projesi, güç elektroniği]
 ---
 
