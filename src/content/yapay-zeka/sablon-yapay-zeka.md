@@ -5,6 +5,7 @@ tarih: 2026-12-07
 yazar: refe
 etiketler: [şablon]
 araclar: ["[kullandığın araç/model]"]
+taslak: true # şablon: sitede gizli. Kopyalarken bu satırı sil
 ---
 
 ## Ne yapmak istedim?
