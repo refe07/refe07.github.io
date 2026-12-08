@@ -4,6 +4,7 @@ ozet: "[buraya yaz: bu devre ne yapıyor, tek cümle]"
 tarih: 2026-12-08
 yazar: refe
 etiketler: [şablon]
+taslak: true # şablon: sitede gizli. Kopyalarken bu satırı sil
 # sema: ./gorseller/sema.png        # şema görseli (bu dosyanın yanındaki klasöre koy)
 # semaAlt: "[şemayı tarif eden kısa metin]"
 malzemeler:
