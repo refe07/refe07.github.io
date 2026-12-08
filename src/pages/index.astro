@@ -1,0 +1,187 @@
+---
+import { getCollection } from 'astro:content';
+import Temel from '../layouts/Temel.astro';
+import Hero from '../components/Hero.astro';
+import ProjeKart from '../components/ProjeKart.astro';
+import YaziListesi from '../components/YaziListesi.astro';
+import { oneCikanProjeler, sonYazilar, yazilar } from '../lib/icerik';
+
+const projeler = await oneCikanProjeler();
+const son = await sonYazilar(5);
+const [tumProje, lab, yz, gunc, kaynak] = await Promise.all([
+  yazilar('projeler'),
+  yazilar('lab'),
+  yazilar('yapayZeka'),
+  yazilar('guncellemeler'),
+  getCollection('kaynaklar'),
+]);
+
+const sayilar = `${tumProje.length} proje · ${lab.length} lab notu · ${yz.length + gunc.length} yazı`;
+
+const bolumler = [
+  {
+    ad: 'Lab notları',
+    yol: '/lab',
+    aciklama: 'Kurduğum devreler: şema, malzeme listesi, ölçümler ve fotoğraflar.',
+    sayi: `${lab.length} not`,
+    ikon: 'M2 12h4l2-6 3 12 3-9 2 3h6',
+  },
+  {
+    ad: 'Yapay zekâ',
+    yol: '/yapay-zeka',
+    aciklama: 'Yapay zekâ araçlarıyla yaptıklarım ve denediklerim.',
+    sayi: `${yz.length} yazı`,
+    ikon: 'M12 3.5v3M12 17.5v3M3.5 12h3M17.5 12h3M8 8h8v8H8zM11 11h2v2h-2z',
+  },
+  {
+    ad: 'Güncellemeler',
+    yol: '/guncellemeler',
+    aciklama: 'Teknoloji dünyasından ilgimi çeken kısa notlar.',
+    sayi: `${gunc.length} yazı`,
+    ikon: 'M12 20V10M8.5 6.5a5 5 0 0 1 7 0M5.6 3.6a9 9 0 0 1 12.8 0M12 10h.01',
+  },
+  {
+    ad: 'Kaynaklar',
+    yol: '/kaynaklar',
+    aciklama: 'İşime yarayan siteler, arşivler ve araçlar.',
+    sayi: `${kaynak.length} bağlantı`,
+    ikon: 'M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1',
+  },
+];
+---
+
+<Temel>
+  <Hero sayilar={sayilar} />
+
+  <section class="bolum kap" aria-labelledby="projeler-baslik">
+    <div class="bolum-bas">
+      <div>
+        <h2 id="projeler-baslik">Öne çıkan projeler</h2>
+        <p>Üzerinde çalıştığım ya da kafamda büyüttüğüm işler.</p>
+      </div>
+      <a href="/projeler" class="yan-link">Tüm projeler <span aria-hidden="true">→</span></a>
+    </div>
+
+    <div class="proje-izgara">
+      {projeler.map((p, i) => <ProjeKart proje={p} buyuk={i === 0} />)}
+    </div>
+  </section>
+
+  <section class="bolum kap" aria-labelledby="son-baslik">
+    <div class="bolum-bas">
+      <div>
+        <h2 id="son-baslik">Son yazılar</h2>
+        <p>Lab notları, yapay zekâ denemeleri ve kısa güncellemeler.</p>
+      </div>
+    </div>
+    <YaziListesi ogeler={son} />
+  </section>
+
+  <section class="bolum kap" aria-labelledby="bolumler-baslik">
+    <div class="bolum-bas">
+      <div>
+        <h2 id="bolumler-baslik">Defterin bölümleri</h2>
+      </div>
+    </div>
+    <ul class="bolum-izgara">
+      {
+        bolumler.map((b) => (
+          <li>
+            <a href={b.yol} class="karo">
+              <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true">
+                <path d={b.ikon} />
+              </svg>
+              <span class="karo-ad">{b.ad}</span>
+              <span class="karo-aciklama">{b.aciklama}</span>
+              <span class="karo-sayi mono">{b.sayi}</span>
+            </a>
+          </li>
+        ))
+      }
+    </ul>
+  </section>
+</Temel>
+
+<style>
+  .proje-izgara {
+    display: grid;
+    gap: var(--s-5);
+    grid-template-columns: 1fr;
+  }
+
+  @media (min-width: 720px) {
+    .proje-izgara {
+      grid-template-columns: 1fr 1fr;
+    }
+    .proje-izgara > :global(:first-child) {
+      grid-column: 1 / -1;
+    }
+  }
+
+  @media (min-width: 1040px) {
+    .proje-izgara {
+      grid-template-columns: 1.35fr 1fr;
+      grid-template-rows: auto auto;
+    }
+    .proje-izgara > :global(:first-child) {
+      grid-column: 1;
+      grid-row: 1 / span 2;
+    }
+  }
+
+  .bolum-izgara {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: var(--s-4);
+    grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  }
+
+  .karo {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s-2);
+    height: 100%;
+    padding: var(--s-5);
+    border: 1px solid var(--kenar);
+    border-radius: var(--radius-l);
+    background: color-mix(in srgb, var(--yuzey) 60%, transparent);
+    transition:
+      border-color var(--orta) var(--ease),
+      background-color var(--orta) var(--ease);
+  }
+
+  .karo:hover {
+    border-color: var(--vurgu-cizgi);
+    background: var(--yuzey);
+  }
+
+  .karo svg {
+    fill: none;
+    stroke: var(--vurgu);
+    stroke-width: 1.6;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    margin-bottom: var(--s-3);
+  }
+
+  .karo-ad {
+    font-family: var(--font-baslik);
+    font-variation-settings: 'opsz' 48;
+    font-size: var(--t-lg);
+    font-weight: 560;
+  }
+
+  .karo-aciklama {
+    color: var(--metin-2);
+    font-size: var(--t-sm);
+    line-height: 1.55;
+    flex: 1;
+  }
+
+  .karo-sayi {
+    color: var(--metin-2);
+    margin-top: var(--s-3);
+  }
+</style>

@@ -1,0 +1,308 @@
+---
+// Tek bir yazının (proje, lab notu, yapay zekâ, güncelleme) sayfa düzeni.
+import '../styles/prose.css';
+import { getEntry, type CollectionEntry } from 'astro:content';
+import Temel from './Temel.astro';
+import Avatar from '../components/Avatar.astro';
+import Buyutec from '../components/Buyutec.astro';
+import { SITE, TURLER, tarihYaz, tarihIso, type Tur } from '../lib/site';
+
+interface Props {
+  tur: Tur;
+  yazi: CollectionEntry<Tur>;
+  onceki?: CollectionEntry<Tur>;
+  sonraki?: CollectionEntry<Tur>;
+  ogGorsel?: string;
+}
+
+const { tur, yazi, onceki, sonraki, ogGorsel } = Astro.props;
+const d = yazi.data;
+const t = TURLER[tur];
+const yazar = await getEntry(d.yazar);
+if (!yazar) throw new Error(`Yazar bulunamadı: ${d.yazar.id} (${yazi.filePath})`);
+const duzenle = yazi.filePath ? `${SITE.repo}/edit/main/${yazi.filePath}` : SITE.repo;
+---
+
+<Temel baslik={d.baslik} aciklama={d.ozet} tur="article" gorsel={ogGorsel}>
+  <article class="yazi">
+    <header class="yazi-bas dar">
+      <a href={t.yol} class="geri"><span aria-hidden="true">←</span> {t.cogul}</a>
+
+      <div class="ust-bilgi">
+        <span class="etiket">{t.ad}</span>
+        <time class="mono" datetime={tarihIso(d.tarih)}>{tarihYaz(d.tarih)}</time>
+        {
+          d.guncelleme && (
+            <span class="mono guncel">
+              güncellendi: <time datetime={tarihIso(d.guncelleme)}>{tarihYaz(d.guncelleme)}</time>
+            </span>
+          )
+        }
+      </div>
+
+      <h1>{d.baslik}</h1>
+      <p class="lead">{d.ozet}</p>
+
+      <div class="kunye">
+        <a href={`/hakkinda#${yazar.id}`} class="yazar">
+          <Avatar isim={yazar.data.isim} />
+          <span>
+            <span class="yazar-ad">{yazar.data.isim}</span>
+            {yazar.data.rol && <span class="yazar-rol">{yazar.data.rol}</span>}
+          </span>
+        </a>
+        {
+          d.etiketler.length > 0 && (
+            <ul class="etiketler" aria-label="Etiketler">
+              {d.etiketler.map((e) => (
+                <li class="etiket">{e}</li>
+              ))}
+            </ul>
+          )
+        }
+      </div>
+    </header>
+
+    <slot name="gorsel" />
+
+    <div class="dar">
+      <slot name="once" />
+      <div class="prose">
+        <slot />
+      </div>
+      <slot name="sonra" />
+    </div>
+
+    <footer class="yazi-alt dar">
+      <div class="yazar-kart">
+        <Avatar isim={yazar.data.isim} boyut={52} />
+        <div>
+          <p class="yk-ust">Yazan</p>
+          <p class="yk-ad">{yazar.data.isim}</p>
+          <p class="yk-bio">{yazar.data.bio}</p>
+          <a class="yk-link" href={`https://github.com/${yazar.data.github}`}>github.com/{yazar.data.github}</a>
+        </div>
+      </div>
+
+      <p class="duzenle">
+        Bir hata mı gördün? <a href={duzenle}>Bu sayfayı GitHub'da düzenle</a>
+      </p>
+
+      {
+        (onceki || sonraki) && (
+          <nav class="gezinme" aria-label="Diğer yazılar">
+            {onceki ? (
+              <a href={`${t.yol}/${onceki.id}`} class="gz">
+                <span class="gz-yon">← Önceki</span>
+                <span class="gz-baslik">{onceki.data.baslik}</span>
+              </a>
+            ) : (
+              <span />
+            )}
+            {sonraki && (
+              <a href={`${t.yol}/${sonraki.id}`} class="gz gz-sag">
+                <span class="gz-yon">Sonraki →</span>
+                <span class="gz-baslik">{sonraki.data.baslik}</span>
+              </a>
+            )}
+          </nav>
+        )
+      }
+    </footer>
+  </article>
+  <Buyutec />
+</Temel>
+
+<style>
+  .dar {
+    width: min(100% - 2 * var(--s-5), 46rem);
+    margin-inline: auto;
+  }
+
+  .yazi-bas {
+    padding-top: clamp(2.5rem, 1.5rem + 4vw, 5rem);
+    padding-bottom: var(--s-7);
+  }
+
+  .geri {
+    display: inline-flex;
+    gap: 8px;
+    color: var(--metin-2);
+    font-size: var(--t-sm);
+    transition: color var(--hizli) var(--ease);
+  }
+
+  .geri:hover {
+    color: var(--vurgu);
+  }
+
+  .ust-bilgi {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--s-3);
+    margin-top: var(--s-7);
+    color: var(--metin-2);
+  }
+
+  h1 {
+    margin-top: var(--s-4);
+    font-size: clamp(2.25rem, 1.5rem + 3vw, 3.75rem);
+    font-weight: 520;
+    line-height: 1.04;
+    letter-spacing: -0.026em;
+    font-variation-settings: 'opsz' 144;
+  }
+
+  .lead {
+    margin-top: var(--s-5);
+    font-size: var(--t-lg);
+    line-height: 1.6;
+    color: var(--metin-2);
+  }
+
+  .kunye {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--s-4);
+    margin-top: var(--s-6);
+    padding-top: var(--s-5);
+    border-top: 1px solid var(--kenar);
+  }
+
+  .yazar {
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .yazar > span:last-child {
+    display: flex;
+    flex-direction: column;
+    line-height: 1.3;
+  }
+
+  .yazar-ad {
+    font-weight: 560;
+    font-size: var(--t-sm);
+  }
+
+  .yazar-rol {
+    color: var(--metin-2);
+    font-size: var(--t-xs);
+  }
+
+  .etiketler {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  /* ---------- Yazı sonu ---------- */
+  .yazi-alt {
+    margin-top: var(--s-9);
+  }
+
+  .yazar-kart {
+    display: flex;
+    gap: var(--s-4);
+    padding: var(--s-5);
+    border: 1px solid var(--kenar);
+    border-radius: var(--radius-l);
+    background: var(--yuzey);
+  }
+
+  .yk-ust {
+    font-size: var(--t-xs);
+    color: var(--metin-2);
+  }
+
+  .yk-ad {
+    font-family: var(--font-baslik);
+    font-variation-settings: 'opsz' 36;
+    font-size: var(--t-lg);
+    font-weight: 560;
+  }
+
+  .yk-bio {
+    margin-top: var(--s-2);
+    color: var(--metin-2);
+    font-size: var(--t-sm);
+  }
+
+  .yk-link {
+    display: inline-block;
+    margin-top: var(--s-3);
+    font-family: var(--font-mono);
+    font-size: var(--t-xs);
+    color: var(--vurgu);
+  }
+
+  .duzenle {
+    margin-top: var(--s-5);
+    font-size: var(--t-sm);
+    color: var(--metin-2);
+  }
+
+  .duzenle a {
+    color: var(--metin);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    text-decoration-color: var(--kenar-guclu);
+  }
+
+  .duzenle a:hover {
+    color: var(--vurgu);
+  }
+
+  .gezinme {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--s-4);
+    margin-top: var(--s-7);
+  }
+
+  .gz {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: var(--s-4) var(--s-5);
+    border: 1px solid var(--kenar);
+    border-radius: var(--radius-m);
+    transition: border-color var(--hizli) var(--ease);
+  }
+
+  .gz:hover {
+    border-color: var(--vurgu-cizgi);
+  }
+
+  .gz-sag {
+    text-align: right;
+    grid-column: 2;
+  }
+
+  .gz-yon {
+    font-size: var(--t-xs);
+    color: var(--metin-2);
+  }
+
+  .gz-baslik {
+    font-family: var(--font-baslik);
+    font-variation-settings: 'opsz' 36;
+    font-weight: 540;
+  }
+
+  @media (max-width: 560px) {
+    .gezinme {
+      grid-template-columns: 1fr;
+    }
+    .gz-sag {
+      grid-column: 1;
+    }
+  }
+</style>

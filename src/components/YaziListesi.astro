@@ -1,0 +1,125 @@
+---
+import type { CollectionEntry } from 'astro:content';
+import { TURLER, tarihYaz, tarihIso, type Tur } from '../lib/site';
+
+type Oge = { tur: Tur; y: CollectionEntry<Tur> };
+interface Props {
+  ogeler: Oge[];
+  turGoster?: boolean;
+}
+const { ogeler, turGoster = true } = Astro.props;
+---
+
+<ol class="liste">
+  {
+    ogeler.map(({ tur, y }) => (
+      <li>
+        <a href={`${TURLER[tur].yol}/${y.id}`} class="satir">
+          <time class="mono" datetime={tarihIso(y.data.tarih)}>
+            {tarihYaz(y.data.tarih)}
+          </time>
+          <span class="metin">
+            <span class="baslik">{y.data.baslik}</span>
+            <span class="ozet">{y.data.ozet}</span>
+          </span>
+          {turGoster && <span class="etiket">{TURLER[tur].ad}</span>}
+          <span class="ok" aria-hidden="true">
+            →
+          </span>
+        </a>
+      </li>
+    ))
+  }
+</ol>
+
+<style>
+  .liste {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    border-top: 1px solid var(--kenar);
+  }
+
+  li {
+    border-bottom: 1px solid var(--kenar);
+  }
+
+  .satir {
+    display: grid;
+    grid-template-columns: 7.5rem 1fr auto auto;
+    align-items: baseline;
+    gap: var(--s-5);
+    padding: var(--s-5) var(--s-3);
+    margin-inline: calc(-1 * var(--s-3));
+    border-radius: var(--radius-m);
+    transition: background-color var(--hizli) var(--ease);
+  }
+
+  .satir:hover {
+    background: var(--yuzey);
+  }
+
+  time {
+    color: var(--metin-2);
+  }
+
+  .metin {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+  }
+
+  .baslik {
+    font-family: var(--font-baslik);
+    font-variation-settings: 'opsz' 48;
+    font-size: var(--t-lg);
+    font-weight: 540;
+    letter-spacing: -0.012em;
+    line-height: 1.3;
+    transition: color var(--hizli) var(--ease);
+  }
+
+  .satir:hover .baslik {
+    color: var(--vurgu);
+  }
+
+  .ozet {
+    color: var(--metin-2);
+    font-size: var(--t-sm);
+  }
+
+  .ok {
+    color: var(--metin-2);
+    transition:
+      transform var(--hizli) var(--ease),
+      color var(--hizli) var(--ease);
+  }
+
+  .satir:hover .ok {
+    color: var(--vurgu);
+    transform: translateX(4px);
+  }
+
+  @media (max-width: 640px) {
+    .satir {
+      grid-template-columns: 1fr auto;
+      gap: var(--s-2) var(--s-4);
+    }
+    time {
+      grid-column: 1;
+      grid-row: 1;
+    }
+    .etiket {
+      grid-column: 2;
+      grid-row: 1;
+      justify-self: end;
+    }
+    .metin {
+      grid-column: 1 / -1;
+    }
+    .ok {
+      display: none;
+    }
+  }
+</style>

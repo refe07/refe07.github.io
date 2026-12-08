@@ -1,0 +1,167 @@
+---
+// Görseli tam ekranda büyütüp incelemek için küçük bir pencere.
+// Yazıdaki görsellere ya da data-buyut özelliği olan düğmelere tıklayınca açılır.
+---
+
+<dialog id="buyutec" class="buyutec" aria-label="Görseli büyüt">
+  <div class="buyutec-ust">
+    <p class="buyutec-yazi"></p>
+    <div class="buyutec-dugmeler">
+      <button type="button" class="b-dugme" data-islem="olcek" aria-pressed="false">Gerçek boyut</button>
+      <button type="button" class="b-dugme" data-islem="kapat" aria-label="Kapat">
+        <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg>
+      </button>
+    </div>
+  </div>
+  <div class="buyutec-alan">
+    <img alt="" />
+  </div>
+</dialog>
+
+<script>
+  const d = document.getElementById('buyutec') as HTMLDialogElement | null;
+  if (d) {
+    const img = d.querySelector('img')!;
+    const yazi = d.querySelector('.buyutec-yazi')!;
+    const olcek = d.querySelector<HTMLButtonElement>('[data-islem="olcek"]')!;
+
+    const ac = (src: string, alt: string) => {
+      img.src = src;
+      img.alt = alt;
+      yazi.textContent = alt;
+      d.classList.remove('tam');
+      olcek.setAttribute('aria-pressed', 'false');
+      d.showModal();
+    };
+
+    document.addEventListener('click', (e) => {
+      const hedef = e.target as HTMLElement;
+      const dugme = hedef.closest<HTMLElement>('[data-buyut]');
+      if (dugme) {
+        ac(dugme.dataset.buyut!, dugme.dataset.alt ?? '');
+        return;
+      }
+      if (hedef instanceof HTMLImageElement && hedef.closest('.prose')) {
+        ac(hedef.currentSrc || hedef.src, hedef.alt);
+      }
+    });
+
+    olcek.addEventListener('click', () => {
+      const tam = d.classList.toggle('tam');
+      olcek.setAttribute('aria-pressed', String(tam));
+    });
+    d.querySelector('[data-islem="kapat"]')!.addEventListener('click', () => d.close());
+    // Görselin dışındaki boş alana tıklayınca kapanır
+    d.addEventListener('click', (e) => {
+      if (e.target === d || (e.target as HTMLElement).classList.contains('buyutec-alan')) d.close();
+    });
+  }
+</script>
+
+<style>
+  .buyutec {
+    width: 100vw;
+    height: 100dvh;
+    max-width: none;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: rgba(6, 8, 12, 0.94);
+    color: #ede6da;
+  }
+
+  .buyutec::backdrop {
+    background: transparent;
+  }
+
+  .buyutec[open] {
+    display: flex;
+    flex-direction: column;
+    animation: ac 220ms var(--ease);
+  }
+
+  @keyframes ac {
+    from {
+      opacity: 0;
+    }
+  }
+
+  .buyutec-ust {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 14px 18px;
+  }
+
+  .buyutec-yazi {
+    font-size: var(--t-sm);
+    color: #b9b2a6;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .buyutec-dugmeler {
+    display: flex;
+    gap: 8px;
+  }
+
+  .b-dugme {
+    display: inline-grid;
+    place-items: center;
+    min-width: 40px;
+    height: 40px;
+    padding: 0 14px;
+    border-radius: 999px;
+    border: 1px solid rgba(237, 230, 218, 0.2);
+    background: rgba(237, 230, 218, 0.06);
+    color: inherit;
+    font: inherit;
+    font-size: var(--t-xs);
+    cursor: pointer;
+  }
+
+  .b-dugme:hover {
+    background: rgba(237, 230, 218, 0.12);
+  }
+
+  .b-dugme[aria-pressed='true'] {
+    background: #ede6da;
+    color: #0b0f17;
+  }
+
+  .b-dugme svg {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+  }
+
+  .buyutec-alan {
+    flex: 1;
+    min-height: 0;
+    display: grid;
+    place-items: center;
+    padding: 0 18px 18px;
+    overflow: auto;
+  }
+
+  .buyutec-alan img {
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
+    border-radius: 8px;
+    background: #fff;
+  }
+
+  .tam .buyutec-alan {
+    place-items: start;
+  }
+
+  .tam .buyutec-alan img {
+    max-width: none;
+    max-height: none;
+  }
+</style>

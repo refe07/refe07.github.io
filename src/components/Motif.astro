@@ -1,0 +1,167 @@
+---
+// Kapak görseli olmayan projeler için çizilen sade motifler.
+// Hepsi derleme sırasında SVG olarak üretilir; sayfaya JavaScript gitmez.
+interface Props {
+  tur: 'denge' | 'grafik' | 'radar' | 'devre';
+}
+const { tur } = Astro.props;
+
+const yol = (n: number[][]) => n.map(([x, y], i) => `${i ? 'L' : 'M'}${x.toFixed(1)} ${y.toFixed(1)}`).join('');
+
+// Sönümlü salınım: robotun dengeye oturması
+const sonum = yol(
+  Array.from({ length: 181 }, (_, i) => {
+    const x = 20 + i * 2;
+    const t = i * 2;
+    return [x, 150 + 46 * Math.exp(-t / 110) * Math.sin(t / 11)];
+  }),
+);
+
+// Mum grafiği (sabit, örnek veri değil sadece desen)
+const mumlar = [
+  [150, 170, 140, 182],
+  [168, 150, 144, 176],
+  [152, 160, 138, 168],
+  [158, 132, 124, 166],
+  [134, 140, 120, 150],
+  [138, 112, 102, 146],
+  [114, 120, 98, 128],
+  [118, 96, 86, 124],
+  [98, 80, 70, 106],
+  [82, 88, 66, 96],
+];
+const egri = yol(mumlar.map((m, i) => [70 + i * 30, (m[0] + m[1]) / 2]));
+
+// Radar dalga cepheleri
+const yay = (r: number) => {
+  const a = (40 * Math.PI) / 180;
+  const cx = 62;
+  const cy = 125;
+  return `M${cx + r * Math.cos(-a)} ${cy + r * Math.sin(-a)}A${r} ${r} 0 0 1 ${cx + r * Math.cos(a)} ${cy + r * Math.sin(a)}`;
+};
+const nefes = yol(
+  Array.from({ length: 71 }, (_, i) => {
+    const x = 232 + i * 2;
+    return [x, 125 + 22 * Math.sin((i / 70) * Math.PI * 4)];
+  }),
+);
+---
+
+<svg class="motif" viewBox="0 0 400 250" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+  {
+    tur === 'denge' && (
+      <g>
+        <path class="ince" d="M20 150H380" stroke-dasharray="2 6" />
+        <path class="vurgu-cizgi" d={sonum} />
+        <g transform="rotate(-7 200 196)">
+          <rect class="govde" x="184" y="78" width="32" height="104" rx="7" />
+          <rect class="ince" x="192" y="92" width="16" height="10" rx="2" />
+          <circle class="govde" cx="200" cy="196" r="22" />
+          <circle class="ince" cx="200" cy="196" r="4" />
+        </g>
+        <path class="ince" d="M200 196V62" stroke-dasharray="3 5" />
+        <path class="vurgu-kalin" d="M200 92a104 104 0 0 0-12.6 5" />
+        <path class="zemin-cizgi" d="M60 218H340" />
+      </g>
+    )
+  }
+  {
+    tur === 'grafik' && (
+      <g>
+        {[60, 100, 140, 180].map((y) => (
+          <path class="ince" d={`M40 ${y}H360`} stroke-dasharray="2 6" />
+        ))}
+        {mumlar.map(([a, k, u, d], i) => {
+          const x = 70 + i * 30;
+          const ust = Math.min(a, k);
+          return (
+            <g class={k < a ? 'mum yukari' : 'mum'}>
+              <path d={`M${x} ${u}V${d}`} />
+              <rect x={x - 7} y={ust} width="14" height={Math.max(4, Math.abs(a - k))} rx="2" />
+            </g>
+          );
+        })}
+        <path class="vurgu-cizgi" d={egri} />
+      </g>
+    )
+  }
+  {
+    tur === 'radar' && (
+      <g>
+        <rect class="govde" x="40" y="111" width="22" height="28" rx="4" />
+        {[34, 62, 90].map((r, i) => (
+          <path class="vurgu-cizgi" d={yay(r)} style={`opacity:${1 - i * 0.28}`} />
+        ))}
+        <rect class="duvar" x="176" y="36" width="24" height="178" rx="3" />
+        {Array.from({ length: 11 }, (_, i) => (
+          <path class="ince" d={`M176 ${50 + i * 16}l24 -12`} />
+        ))}
+        <path class="ince" d="M228 125H372" stroke-dasharray="2 6" />
+        <path class="vurgu-kalin" d={nefes} />
+      </g>
+    )
+  }
+  {
+    tur === 'devre' && (
+      <g>
+        <rect class="govde" x="150" y="80" width="100" height="90" rx="6" />
+        <path class="ince" d="M20 100H150M20 150H150M250 110H380M250 140h40l30 30h60" />
+        <path class="vurgu-cizgi" d="M20 125H150M250 125h130" />
+      </g>
+    )
+  }
+</svg>
+
+<style>
+  .motif {
+    width: 100%;
+    height: 100%;
+    color: var(--metin-2);
+  }
+  .motif :global(path),
+  .motif :global(rect),
+  .motif :global(circle) {
+    fill: none;
+    vector-effect: non-scaling-stroke;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .ince {
+    stroke: currentColor;
+    stroke-width: 1;
+    opacity: 0.45;
+  }
+  .govde {
+    stroke: currentColor;
+    stroke-width: 1.4;
+    opacity: 0.85;
+  }
+  .zemin-cizgi {
+    stroke: currentColor;
+    stroke-width: 1.4;
+    opacity: 0.6;
+  }
+  .duvar {
+    stroke: currentColor;
+    stroke-width: 1.4;
+    opacity: 0.7;
+  }
+  .vurgu-cizgi {
+    stroke: var(--vurgu);
+    stroke-width: 1.6;
+  }
+  .vurgu-kalin {
+    stroke: var(--vurgu);
+    stroke-width: 2.2;
+  }
+  .mum :global(path),
+  .mum :global(rect) {
+    stroke: currentColor;
+    stroke-width: 1.2;
+    opacity: 0.6;
+  }
+  .mum.yukari :global(rect) {
+    fill: currentColor;
+    opacity: 0.35;
+  }
+</style>

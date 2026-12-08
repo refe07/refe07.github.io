@@ -1,0 +1,80 @@
+---
+import Gorsel from '../../components/Gorsel.astro';
+import { ogSurum } from '../../lib/gorsel';
+import { render } from 'astro:content';
+import Yazi from '../../layouts/Yazi.astro';
+import { yazilar, komsular } from '../../lib/icerik';
+
+export async function getStaticPaths() {
+  const liste = await yazilar('yapayZeka');
+  return liste.map((yazi) => ({ params: { id: yazi.id }, props: { yazi, ...komsular(liste, yazi.id) } }));
+}
+
+const { yazi, onceki, sonraki } = Astro.props;
+const { Content } = await render(yazi);
+const d = yazi.data;
+const og = await ogSurum(d.kapak);
+---
+
+<Yazi tur="yapayZeka" yazi={yazi} onceki={onceki} sonraki={sonraki} ogGorsel={og}>
+  {
+    d.kapak && (
+      <figure slot="gorsel" class="genis">
+        <Gorsel src={d.kapak} alt={d.kapakAlt ?? ''} sizes="(min-width: 1100px) 1040px, 100vw" loading="eager" />
+      </figure>
+    )
+  }
+
+  {
+    d.araclar.length > 0 && (
+      <div slot="once" class="araclar">
+        <span class="araclar-ad">Kullanılan araçlar</span>
+        <ul>
+          {d.araclar.map((a) => (
+            <li class="etiket">{a}</li>
+          ))}
+        </ul>
+      </div>
+    )
+  }
+
+  <Content />
+</Yazi>
+
+<style>
+  .genis {
+    width: min(100% - 2 * var(--s-5), 65rem);
+    margin: 0 auto var(--s-7);
+  }
+
+  .genis :global(img) {
+    width: 100%;
+    border-radius: var(--radius-l);
+    border: 1px solid var(--kenar);
+  }
+
+  .araclar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--s-3);
+    margin-bottom: var(--s-7);
+    padding: var(--s-4) var(--s-5);
+    border: 1px solid var(--kenar);
+    border-radius: var(--radius-m);
+  }
+
+  .araclar-ad {
+    font-size: var(--t-xs);
+    color: var(--metin-2);
+  }
+
+  .araclar ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+</style>

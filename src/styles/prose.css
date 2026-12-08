@@ -1,0 +1,239 @@
+/*
+  Yazı gövdesi (Markdown'dan gelen içerik) için stiller.
+  Okuma sütunu dar tutulur (~68 karakter): göz satır sonundan başa rahat döner.
+*/
+
+.prose {
+  max-width: var(--okuma);
+  font-size: 1.125rem;
+  line-height: 1.75;
+  color: color-mix(in srgb, var(--metin) 92%, var(--metin-2));
+}
+
+.prose > :first-child {
+  margin-top: 0;
+}
+
+.prose > * + * {
+  margin-top: 1.25em;
+}
+
+.prose h2 {
+  font-size: var(--t-xl);
+  margin-top: 2.4em;
+  color: var(--metin);
+  scroll-margin-top: 6rem;
+}
+
+.prose h3 {
+  font-size: var(--t-lg);
+  margin-top: 2em;
+  color: var(--metin);
+}
+
+.prose h2 + *,
+.prose h3 + * {
+  margin-top: 0.75em;
+}
+
+.prose a {
+  color: var(--metin);
+  text-decoration: underline;
+  text-decoration-color: var(--vurgu-cizgi);
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 3px;
+  transition: text-decoration-color var(--hizli) var(--ease), color var(--hizli) var(--ease);
+}
+
+.prose a:hover {
+  color: var(--vurgu);
+  text-decoration-color: var(--vurgu);
+}
+
+.prose strong {
+  color: var(--metin);
+  font-weight: 620;
+}
+
+.prose ul,
+.prose ol {
+  padding-left: 1.3em;
+}
+
+.prose li + li {
+  margin-top: 0.4em;
+}
+
+.prose li::marker {
+  color: var(--metin-2);
+}
+
+.prose blockquote {
+  margin-inline: 0;
+  padding: 0.2em 0 0.2em 1.2em;
+  border-left: 2px solid var(--vurgu);
+  color: var(--metin-2);
+  font-style: italic;
+}
+
+.prose hr {
+  border: 0;
+  height: 1px;
+  background: var(--kenar);
+  margin-block: 3em;
+}
+
+/* Satır içi kod: `kod` */
+.prose :not(pre) > code {
+  font-family: var(--font-mono);
+  font-size: 0.86em;
+  padding: 0.12em 0.4em;
+  border-radius: 6px;
+  background: var(--yuzey-2);
+  border: 1px solid var(--kenar);
+}
+
+/* Kod blokları */
+.prose pre {
+  font-family: var(--font-mono);
+  font-size: 0.875rem;
+  line-height: 1.65;
+  padding: 1.2em 1.4em;
+  border-radius: var(--radius-m);
+  border: 1px solid var(--kenar);
+  background: var(--yuzey) !important;
+  overflow-x: auto;
+  tab-size: 2;
+}
+
+.prose pre code {
+  font-family: inherit;
+}
+
+:root[data-theme='dark'] .astro-code,
+:root[data-theme='dark'] .astro-code span {
+  color: var(--shiki-dark);
+}
+
+:root[data-theme='light'] .astro-code,
+:root[data-theme='light'] .astro-code span {
+  color: var(--shiki-light);
+}
+
+/* Tablolar */
+.tablo-kap {
+  overflow-x: auto;
+}
+
+.prose table,
+.tablo {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--t-sm);
+  line-height: 1.5;
+}
+
+.prose th,
+.prose td,
+.tablo th,
+.tablo td {
+  text-align: left;
+  padding: 0.7em 0.9em;
+  border-bottom: 1px solid var(--kenar);
+  vertical-align: top;
+}
+
+.prose th,
+.tablo th {
+  color: var(--metin-2);
+  font-weight: 500;
+  font-size: var(--t-xs);
+  border-bottom-color: var(--kenar-guclu);
+}
+
+.prose td code {
+  white-space: nowrap;
+}
+
+/*
+  Görseller ve altyazı. Markdown'da:
+    ![Görseli tarif eden metin](./gorsel.jpg)
+    *Görselin altında görünecek açıklama*
+  Görsel ve eğik satır aynı paragrafta olunca altyazı olur.
+*/
+.prose p:has(> img) {
+  margin-block: 2em;
+}
+
+.prose img {
+  border-radius: var(--radius-m);
+  border: 1px solid var(--kenar);
+  background: var(--yuzey-2);
+  cursor: zoom-in;
+}
+
+.prose p:has(> img) > em {
+  display: block;
+  margin-top: 0.8em;
+  font-size: var(--t-sm);
+  font-style: normal;
+  color: var(--metin-2);
+  line-height: 1.5;
+}
+
+.prose p:has(> img) > br {
+  display: none;
+}
+
+/* Yazı içindeki figürler (şema, fotoğraf) */
+.sekil {
+  margin: 0;
+}
+
+.sekil figcaption {
+  margin-top: 0.8em;
+  font-size: var(--t-sm);
+  color: var(--metin-2);
+  line-height: 1.5;
+}
+
+.buyutulebilir {
+  position: relative;
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 1px solid var(--kenar);
+  border-radius: var(--radius-m);
+  background: var(--yuzey-2);
+  overflow: hidden;
+  cursor: zoom-in;
+}
+
+.buyutulebilir img {
+  width: 100%;
+  height: auto;
+  transition: transform 500ms var(--ease);
+}
+
+.buyutulebilir:hover img {
+  transform: scale(1.01);
+}
+
+.buyutulebilir .buyut-ipucu {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  padding: 4px 10px;
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--zemin) 82%, transparent);
+  border: 1px solid var(--kenar);
+  font-size: var(--t-xs);
+  color: var(--metin);
+  opacity: 0;
+  transition: opacity var(--hizli) var(--ease);
+}
+
+.buyutulebilir:hover .buyut-ipucu,
+.buyutulebilir:focus-visible .buyut-ipucu {
+  opacity: 1;
+}

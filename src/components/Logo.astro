@@ -1,0 +1,29 @@
+---
+// Sitenin işareti: düz bir iz, tek bir sinyal tepesi ve sonda bir via.
+interface Props {
+  boyut?: number;
+}
+const { boyut = 30 } = Astro.props;
+---
+
+<svg class="logo" width={boyut} height={boyut} viewBox="0 0 32 32" aria-hidden="true">
+  <rect x="1" y="1" width="30" height="30" rx="9" class="logo-kutu"></rect>
+  <path d="M5.5 20.5H10c2.4 0 3-9.5 6-9.5s3.6 9.5 6 9.5" class="logo-iz"></path>
+  <circle cx="25" cy="20.5" r="2.4" class="logo-via"></circle>
+</svg>
+
+<style>
+  .logo-kutu {
+    fill: var(--yuzey);
+    stroke: var(--kenar-guclu);
+    stroke-width: 1;
+  }
+  .logo-iz,
+  .logo-via {
+    fill: none;
+    stroke: var(--vurgu);
+    stroke-width: 2.1;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+</style>

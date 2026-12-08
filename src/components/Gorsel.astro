@@ -1,0 +1,22 @@
+---
+// Görsel gösterici: fotoğrafları (jpg/png/webp) boyutlandırıp sıkıştırır,
+// SVG'leri (ör. KiCad'den dışa aktarılan şemalar) olduğu gibi, net haliyle gösterir.
+import { Image } from 'astro:assets';
+
+interface Props {
+  src: ImageMetadata;
+  alt: string;
+  widths?: number[];
+  sizes?: string;
+  loading?: 'lazy' | 'eager';
+}
+const { src, alt, widths = [800, 1200, 1800], sizes = '100vw', loading = 'lazy' } = Astro.props;
+---
+
+{
+  src.format === 'svg' ? (
+    <img src={src.src} width={src.width} height={src.height} alt={alt} loading={loading} decoding="async" />
+  ) : (
+    <Image src={src} alt={alt} widths={[...widths.filter((w) => w < src.width), Math.min(src.width, 2400)]} sizes={sizes} loading={loading} />
+  )
+}

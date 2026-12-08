@@ -1,0 +1,36 @@
+# Derleme çıktısı ve otomatik üretilen dosyalar
+dist/
+.astro/
+
+# Bağımlılıklar (npm install ile yeniden kurulur)
+node_modules/
+
+# Gizli bilgiler: API anahtarı, şifre, token ASLA repoya girmez
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+secrets.*
+credentials*.json
+service-account*.json
+
+# Loglar
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lighthouse*.html
+lighthouse*.json
+
+# İşletim sistemi / editör çöpleri
+.DS_Store
+Thumbs.db
+desktop.ini
+.idea/
+*.swp
+
+# Yerel Claude ayarları
+.claude/settings.local.json

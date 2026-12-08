@@ -1,0 +1,239 @@
+---
+import Logo from './Logo.astro';
+import { MENU, SITE } from '../lib/site';
+
+const yol = Astro.url.pathname.replace(/\/$/, '') || '/';
+const aktif = (hedef: string) => yol === hedef || yol.startsWith(hedef + '/');
+---
+
+<header class="ust">
+  <div class="kap ust-ic">
+    <a href="/" class="marka" aria-label={`${SITE.ad} ana sayfa`}>
+      <Logo />
+      <span>{SITE.ad}</span>
+    </a>
+
+    <nav class="menu" id="menu" aria-label="Ana menü">
+      <ul>
+        {
+          MENU.map((m) => (
+            <li>
+              <a href={m.yol} aria-current={aktif(m.yol) ? 'page' : undefined}>
+                {m.ad}
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </nav>
+
+    <div class="araclar">
+      <button class="ikon-dugme" id="tema-dugme" type="button" aria-label="Açık/koyu temayı değiştir">
+        <svg class="gunes" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="12" cy="12" r="4.2"></circle>
+          <path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"></path>
+        </svg>
+        <svg class="ay" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M20 14.2A8.2 8.2 0 0 1 9.8 4a8.2 8.2 0 1 0 10.2 10.2Z"></path>
+        </svg>
+      </button>
+      <button class="ikon-dugme menu-dugme" id="menu-dugme" type="button" aria-expanded="false" aria-controls="menu">
+        <span class="gorunmez">Menüyü aç</span>
+        <span class="cizgiler" aria-hidden="true"><span></span><span></span></span>
+      </button>
+    </div>
+  </div>
+</header>
+
+<script>
+  const tema = document.getElementById('tema-dugme');
+  tema?.addEventListener('click', () => {
+    const kok = document.documentElement;
+    const yeni = kok.dataset.theme === 'light' ? 'dark' : 'light';
+    kok.dataset.theme = yeni;
+    localStorage.setItem('tema', yeni);
+  });
+
+  const dugme = document.getElementById('menu-dugme');
+  const menu = document.getElementById('menu');
+  dugme?.addEventListener('click', () => {
+    const acik = dugme.getAttribute('aria-expanded') === 'true';
+    dugme.setAttribute('aria-expanded', String(!acik));
+    menu?.classList.toggle('acik', !acik);
+    document.body.classList.toggle('menu-acik', !acik);
+  });
+</script>
+
+<style>
+  .ust {
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    background: color-mix(in srgb, var(--zemin) 78%, transparent);
+    -webkit-backdrop-filter: saturate(140%) blur(14px);
+    backdrop-filter: saturate(140%) blur(14px);
+    border-bottom: 1px solid color-mix(in srgb, var(--kenar) 70%, transparent);
+  }
+
+  .ust-ic {
+    display: flex;
+    align-items: center;
+    gap: var(--s-5);
+    height: 68px;
+  }
+
+  .marka {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    font-family: var(--font-baslik);
+    font-variation-settings: 'opsz' 36;
+    font-size: 1.1875rem;
+    font-weight: 600;
+    letter-spacing: -0.015em;
+    margin-right: auto;
+  }
+
+  .menu ul {
+    display: flex;
+    gap: var(--s-1);
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .menu a {
+    display: block;
+    padding: 6px 12px;
+    border-radius: var(--radius-pill);
+    font-size: var(--t-sm);
+    color: var(--metin-2);
+    transition:
+      color var(--hizli) var(--ease),
+      background-color var(--hizli) var(--ease);
+  }
+
+  .menu a:hover {
+    color: var(--metin);
+    background: var(--yuzey);
+  }
+
+  .menu a[aria-current='page'] {
+    color: var(--metin);
+    background: var(--yuzey-2);
+  }
+
+  .araclar {
+    display: flex;
+    gap: var(--s-2);
+  }
+
+  .ikon-dugme {
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    border-radius: var(--radius-pill);
+    border: 1px solid var(--kenar);
+    background: transparent;
+    color: var(--metin);
+    cursor: pointer;
+    transition:
+      border-color var(--hizli) var(--ease),
+      background-color var(--hizli) var(--ease);
+  }
+
+  .ikon-dugme:hover {
+    border-color: var(--kenar-guclu);
+    background: var(--yuzey);
+  }
+
+  .ikon-dugme svg {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.7;
+    stroke-linecap: round;
+  }
+
+  :global([data-theme='light']) .gunes,
+  :global([data-theme='dark']) .ay {
+    display: none;
+  }
+
+  .menu-dugme {
+    display: none;
+  }
+
+  .cizgiler {
+    display: grid;
+    gap: 5px;
+  }
+
+  .cizgiler span {
+    display: block;
+    width: 16px;
+    height: 1.6px;
+    border-radius: 2px;
+    background: currentColor;
+    transition: transform var(--orta) var(--ease);
+  }
+
+  .menu-dugme[aria-expanded='true'] .cizgiler span:first-child {
+    transform: translateY(3.3px) rotate(45deg);
+  }
+
+  .menu-dugme[aria-expanded='true'] .cizgiler span:last-child {
+    transform: translateY(-3.3px) rotate(-45deg);
+  }
+
+  @media (max-width: 960px) {
+    .menu-dugme {
+      display: grid;
+    }
+
+    .menu {
+      position: fixed;
+      inset: 68px 0 auto 0;
+      background: var(--zemin);
+      border-bottom: 1px solid var(--kenar);
+      padding: var(--s-4) var(--s-5) var(--s-6);
+      opacity: 0;
+      visibility: hidden;
+      transform: translateY(-8px);
+      transition:
+        opacity var(--orta) var(--ease),
+        transform var(--orta) var(--ease),
+        visibility 0s linear var(--orta);
+    }
+
+    .menu.acik {
+      opacity: 1;
+      visibility: visible;
+      transform: none;
+      transition:
+        opacity var(--orta) var(--ease),
+        transform var(--orta) var(--ease);
+    }
+
+    .menu ul {
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .menu a {
+      font-family: var(--font-baslik);
+      font-variation-settings: 'opsz' 48;
+      font-size: 1.5rem;
+      color: var(--metin);
+      padding: 10px 4px;
+      border-radius: 0;
+      border-bottom: 1px solid var(--kenar);
+    }
+
+    .menu a:hover,
+    .menu a[aria-current='page'] {
+      background: transparent;
+      color: var(--vurgu);
+    }
+  }
+</style>

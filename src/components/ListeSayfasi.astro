@@ -1,0 +1,37 @@
+---
+// Lab notları, Yapay zekâ ve Güncellemeler için ortak liste sayfası.
+import Temel from '../layouts/Temel.astro';
+import SayfaBasligi from './SayfaBasligi.astro';
+import YaziListesi from './YaziListesi.astro';
+import { yazilar } from '../lib/icerik';
+import type { Tur } from '../lib/site';
+
+interface Props {
+  tur: Exclude<Tur, 'projeler'>;
+  baslik: string;
+  aciklama: string;
+  birim: string;
+}
+const { tur, baslik, aciklama, birim } = Astro.props;
+const liste = await yazilar(tur);
+---
+
+<Temel baslik={baslik} aciklama={aciklama}>
+  <SayfaBasligi baslik={baslik} aciklama={aciklama} bilgi={`${liste.length} ${birim}`} />
+  <section class="kap" aria-label={`${baslik} listesi`}>
+    {
+      liste.length > 0 ? (
+        <YaziListesi ogeler={liste.map((y) => ({ tur, y }))} turGoster={false} />
+      ) : (
+        <p class="bos">Burası henüz boş. İlk yazı yolda.</p>
+      )
+    }
+  </section>
+</Temel>
+
+<style>
+  .bos {
+    padding: var(--s-8) 0;
+    color: var(--metin-2);
+  }
+</style>

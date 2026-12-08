@@ -1,0 +1,195 @@
+---
+import Gorsel from './Gorsel.astro';
+import type { CollectionEntry } from 'astro:content';
+import Motif from './Motif.astro';
+import { DURUM } from '../lib/site';
+
+interface Props {
+  proje: CollectionEntry<'projeler'>;
+  buyuk?: boolean;
+  seviye?: 2 | 3; // başlık seviyesi (sayfadaki başlık sırasına göre)
+}
+const { proje, buyuk = false, seviye = 3 } = Astro.props;
+const Baslik = seviye === 2 ? 'h2' : 'h3';
+const d = proje.data;
+---
+
+<a href={`/projeler/${proje.id}`} class:list={['kart', { buyuk }]}>
+  <div class="kapak">
+    {
+      d.kapak ? (
+        <Gorsel src={d.kapak} alt={d.kapakAlt ?? ''} widths={[480, 800, 1200]} sizes="(min-width: 960px) 50vw, 100vw" />
+      ) : (
+        <Motif tur={d.motif} />
+      )
+    }
+    <span class={`durum durum--${d.durum}`}>
+      <span class="durum-nokta" aria-hidden="true"></span>
+      {DURUM[d.durum]}
+    </span>
+  </div>
+  <div class="govde">
+    <Baslik class="kart-baslik">{d.baslik}</Baslik>
+    <p>{d.ozet}</p>
+    <div class="alt">
+      <ul class="etiketler" aria-label="Etiketler">
+        {d.etiketler.map((e) => <li class="etiket">{e}</li>)}
+      </ul>
+      <span class="incele">İncele <span aria-hidden="true">→</span></span>
+    </div>
+  </div>
+</a>
+
+<style>
+  .kart {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    border: 1px solid var(--kenar);
+    border-radius: var(--radius-l);
+    background: var(--yuzey);
+    box-shadow: var(--golge);
+    overflow: hidden;
+    transition:
+      border-color var(--orta) var(--ease),
+      transform var(--orta) var(--ease),
+      box-shadow var(--orta) var(--ease);
+  }
+
+  .kart:hover {
+    border-color: var(--vurgu-cizgi);
+    transform: translateY(-3px);
+  }
+
+  .kapak {
+    position: relative;
+    aspect-ratio: 16 / 10;
+    background-color: var(--yuzey-2);
+    background-image:
+      linear-gradient(var(--izgara-guclu) 1px, transparent 1px),
+      linear-gradient(90deg, var(--izgara-guclu) 1px, transparent 1px);
+    background-size: 20px 20px;
+    border-bottom: 1px solid var(--kenar);
+    overflow: hidden;
+  }
+
+  .buyuk .kapak {
+    aspect-ratio: auto;
+    flex: 1;
+    min-height: 260px;
+  }
+
+  .kapak > :global(svg),
+  .kapak > :global(img) {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 600ms var(--ease);
+  }
+
+  .kart:hover .kapak > :global(svg),
+  .kart:hover .kapak > :global(img) {
+    transform: scale(1.025);
+  }
+
+  .durum {
+    position: absolute;
+    top: 14px;
+    left: 14px;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 4px 11px 4px 9px;
+    border-radius: var(--radius-pill);
+    font-size: var(--t-xs);
+    font-weight: 500;
+    background: color-mix(in srgb, var(--zemin) 82%, transparent);
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
+    border: 1px solid var(--kenar);
+  }
+
+  .durum-nokta {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--metin-2);
+  }
+
+  .durum--devam-ediyor .durum-nokta {
+    background: var(--vurgu);
+    box-shadow: 0 0 0 3px var(--vurgu-yumusak);
+  }
+
+  .durum--tamamlandi .durum-nokta {
+    background: var(--metin);
+  }
+
+  .durum--fikir .durum-nokta {
+    background: transparent;
+    border: 1px solid var(--metin-2);
+  }
+
+  .govde {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: var(--s-3);
+    padding: var(--s-5) var(--s-5) var(--s-5);
+  }
+
+  .buyuk .govde {
+    padding: var(--s-6);
+  }
+
+  .kart-baslik {
+    font-size: var(--t-xl);
+    font-variation-settings: 'opsz' 60;
+  }
+
+  .buyuk .kart-baslik {
+    font-size: var(--t-2xl);
+  }
+
+  .govde p {
+    color: var(--metin-2);
+    font-size: var(--t-sm);
+    line-height: 1.6;
+  }
+
+  .alt {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--s-4);
+    margin-top: auto;
+    padding-top: var(--s-2);
+  }
+
+  .etiketler {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .incele {
+    font-size: var(--t-sm);
+    font-weight: 560;
+    color: var(--vurgu);
+    white-space: nowrap;
+  }
+
+  .incele span {
+    display: inline-block;
+    transition: transform var(--hizli) var(--ease);
+  }
+
+  .kart:hover .incele span {
+    transform: translateX(3px);
+  }
+</style>

@@ -1,0 +1,275 @@
+---
+interface Props {
+  sayilar: string;
+}
+const { sayilar } = Astro.props;
+---
+
+<section class="hero" aria-labelledby="hero-baslik">
+  <!-- Aynı oturumda ana sayfaya tekrar gelinirse animasyon oynamaz -->
+  <script is:inline>
+    try {
+      if (sessionStorage.getItem('acilis')) document.documentElement.classList.add('acilis-goruldu');
+      sessionStorage.setItem('acilis', '1');
+    } catch (e) {}
+  </script>
+
+  <svg class="dekor" viewBox="0 0 520 560" aria-hidden="true">
+    <g class="dekor-iz">
+      <path d="M520 92H392l-28 28H300"></path>
+      <path d="M520 132H408l-28 28h-44"></path>
+      <path d="M520 400H430l-36-36H318"></path>
+      <path d="M520 440H414l-36-36h-20"></path>
+      <path d="M210 250v-70l26-26h40"></path>
+      <path d="M190 250v-92l-38-38V60"></path>
+      <rect x="176" y="250" width="110" height="110" rx="6"></rect>
+      <path d="M196 250v-8M216 250v-8M236 250v-8M256 250v-8M196 368v-8M216 368v-8M236 368v-8M256 368v-8M168 272h8M168 292h8M168 312h8M168 332h8M286 272h8M286 292h8M286 312h8M286 332h8"></path>
+      <path d="M286 302h52l40-40h142"></path>
+      <path d="M231 368v80l-30 30H80"></path>
+    </g>
+    <g class="dekor-via">
+      <circle cx="300" cy="120" r="4"></circle>
+      <circle cx="336" cy="160" r="4"></circle>
+      <circle cx="318" cy="364" r="4"></circle>
+      <circle cx="358" cy="404" r="4"></circle>
+      <circle cx="276" cy="154" r="4"></circle>
+      <circle cx="152" cy="60" r="4"></circle>
+      <circle cx="80" cy="478" r="4"></circle>
+    </g>
+    <path class="dekor-sinyal" d="M286 302h52l40-40h142"></path>
+  </svg>
+
+  <div class="kap hero-ic">
+    <p class="rozet anim" style="--g: 0ms">
+      <span class="nokta" aria-hidden="true"></span>
+      Sakarya · Elektrik-Elektronik Mühendisliği
+    </p>
+
+    <h1 id="hero-baslik" class="anim" style="--g: 80ms">
+      Devreler, robotlar<br />
+      ve biraz <em>yapay zekâ.</em>
+    </h1>
+
+    <svg class="iz" viewBox="0 0 640 56" aria-hidden="true">
+      <path
+        class="iz-yol"
+        pathLength="1"
+        d="M0 44H92l16-16h72q20-30 40 0t40 0q20-26 40 0t40 0q20-20 40 0t40 0q20-12 40 0t40 0q20-6 40 0H600"
+      ></path>
+      <circle class="iz-via" cx="612" cy="28" r="6"></circle>
+      <circle class="iz-via-ic" cx="612" cy="28" r="2"></circle>
+    </svg>
+
+    <p class="giris anim" style="--g: 320ms">
+      Elektrik-Elektronik Mühendisliği 2. sınıf öğrencisiyim. Kurduğum devreleri, robotları ve yapay zekâ
+      denemelerimi burada, ölçümleri ve notlarıyla birlikte paylaşıyorum.
+    </p>
+
+    <div class="eylemler anim" style="--g: 420ms">
+      <a href="/projeler" class="dugme dugme--ana">Projelere göz at <span class="ok" aria-hidden="true">→</span></a>
+      <a href="/lab" class="dugme">Lab notları</a>
+    </div>
+
+    <p class="sayac mono anim" style="--g: 520ms">{sayilar}</p>
+  </div>
+</section>
+
+<style>
+  .hero {
+    position: relative;
+    overflow: hidden;
+    padding-block: clamp(3.5rem, 2rem + 5vw, 6.5rem) clamp(3.5rem, 2rem + 4vw, 6rem);
+    min-height: min(860px, calc(100svh - 68px));
+    display: flex;
+    align-items: center;
+  }
+
+  .hero-ic {
+    position: relative;
+  }
+
+  .rozet {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    padding: 5px 14px 5px 10px;
+    border: 1px solid var(--kenar);
+    border-radius: var(--radius-pill);
+    background: color-mix(in srgb, var(--yuzey) 70%, transparent);
+    color: var(--metin-2);
+    font-size: var(--t-xs);
+  }
+
+  .nokta {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--vurgu);
+    box-shadow: 0 0 0 4px var(--vurgu-yumusak);
+  }
+
+  h1 {
+    margin-top: var(--s-5);
+    font-size: var(--t-hero);
+    font-weight: 520;
+    line-height: 0.98;
+    letter-spacing: -0.026em;
+    font-variation-settings: 'opsz' 144;
+    max-width: 13ch;
+  }
+
+  h1 em {
+    font-style: italic;
+    font-weight: 400;
+    color: var(--vurgu);
+    letter-spacing: -0.02em;
+  }
+
+  /* ---------- Sinyal izi ---------- */
+  .iz {
+    width: min(560px, 92%);
+    height: auto;
+    margin-top: var(--s-6);
+    overflow: visible;
+  }
+
+  .iz-yol {
+    fill: none;
+    stroke: var(--vurgu);
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-dasharray: 1;
+    stroke-dashoffset: 0;
+    animation: iz-ciz 1300ms cubic-bezier(0.55, 0.1, 0.25, 1) 250ms both;
+  }
+
+  .iz-via {
+    fill: var(--zemin);
+    stroke: var(--vurgu);
+    stroke-width: 2;
+    transform-origin: 612px 28px;
+    animation: via-yan 420ms var(--ease) 1450ms both;
+  }
+
+  .iz-via-ic {
+    fill: var(--vurgu);
+    transform-origin: 612px 28px;
+    animation: via-yan 420ms var(--ease) 1500ms both;
+  }
+
+  @keyframes iz-ciz {
+    from {
+      stroke-dashoffset: 1;
+    }
+  }
+
+  @keyframes via-yan {
+    from {
+      opacity: 0;
+      transform: scale(0.4);
+    }
+  }
+
+  .giris {
+    margin-top: var(--s-6);
+    max-width: 52ch;
+    font-size: var(--t-lg);
+    line-height: 1.6;
+    color: var(--metin-2);
+  }
+
+  .eylemler {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s-3);
+    margin-top: var(--s-6);
+  }
+
+  .sayac {
+    margin-top: var(--s-6);
+    color: var(--metin-2);
+  }
+
+  /* Yazıların yumuşakça belirmesi */
+  .anim {
+    animation: belir 700ms var(--ease) var(--g, 0ms) both;
+  }
+
+  @keyframes belir {
+    from {
+      opacity: 0;
+      transform: translateY(10px);
+    }
+  }
+
+  /* ---------- Sağdaki soluk devre çizimi ---------- */
+  .dekor {
+    position: absolute;
+    right: 0;
+    top: 50%;
+    width: min(46vw, 560px);
+    height: auto;
+    transform: translateY(-50%);
+    pointer-events: none;
+    -webkit-mask-image: linear-gradient(90deg, transparent, #000 35%);
+    mask-image: linear-gradient(90deg, transparent, #000 35%);
+  }
+
+  .dekor-iz path,
+  .dekor-iz rect {
+    fill: none;
+    stroke: var(--kenar-guclu);
+    stroke-width: 1.2;
+    stroke-linejoin: round;
+  }
+
+  .dekor-via circle {
+    fill: var(--zemin);
+    stroke: var(--kenar-guclu);
+    stroke-width: 1.2;
+  }
+
+  .dekor-sinyal {
+    fill: none;
+    stroke: var(--vurgu);
+    stroke-width: 1.4;
+    opacity: 0.55;
+    stroke-dasharray: 40 400;
+    animation: akim 2.4s cubic-bezier(0.5, 0, 0.3, 1) 1.2s 1 both;
+  }
+
+  @keyframes akim {
+    from {
+      stroke-dashoffset: 40;
+    }
+    to {
+      stroke-dashoffset: -400;
+    }
+  }
+
+  @media (max-width: 860px) {
+    .dekor {
+      display: none;
+    }
+  }
+
+  /* Hareket istemeyenler ve aynı oturumda tekrar gelenler için animasyon yok */
+  @media (prefers-reduced-motion: reduce) {
+    .anim,
+    .iz-yol,
+    .iz-via,
+    .iz-via-ic,
+    .dekor-sinyal {
+      animation: none !important;
+    }
+  }
+
+  :global(.acilis-goruldu) .anim,
+  :global(.acilis-goruldu) .iz-yol,
+  :global(.acilis-goruldu) .iz-via,
+  :global(.acilis-goruldu) .iz-via-ic,
+  :global(.acilis-goruldu) .dekor-sinyal {
+    animation: none;
+  }
+</style>

@@ -1,0 +1,51 @@
+---
+import { render } from 'astro:content';
+import Yazi from '../../layouts/Yazi.astro';
+import { yazilar, komsular } from '../../lib/icerik';
+
+export async function getStaticPaths() {
+  const liste = await yazilar('guncellemeler');
+  return liste.map((yazi) => ({ params: { id: yazi.id }, props: { yazi, ...komsular(liste, yazi.id) } }));
+}
+
+const { yazi, onceki, sonraki } = Astro.props;
+const { Content } = await render(yazi);
+const d = yazi.data;
+let alanAdi = '';
+if (d.kaynakUrl) alanAdi = new URL(d.kaynakUrl).hostname.replace(/^www\./, '');
+---
+
+<Yazi tur="guncellemeler" yazi={yazi} onceki={onceki} sonraki={sonraki}>
+  <Content />
+  {
+    d.kaynakUrl && (
+      <p slot="sonra" class="kaynak">
+        <span>Haberin kaynağı</span>
+        <a href={d.kaynakUrl} rel="noopener">{alanAdi} ↗</a>
+      </p>
+    )
+  }
+</Yazi>
+
+<style>
+  .kaynak {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--s-4);
+    margin-top: var(--s-7);
+    padding: var(--s-4) var(--s-5);
+    border: 1px solid var(--kenar);
+    border-radius: var(--radius-m);
+    font-size: var(--t-sm);
+  }
+
+  .kaynak span {
+    color: var(--metin-2);
+  }
+
+  .kaynak a {
+    color: var(--vurgu);
+    font-family: var(--font-mono);
+    font-size: var(--t-xs);
+  }
+</style>

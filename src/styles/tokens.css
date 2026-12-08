@@ -1,0 +1,102 @@
+/*
+  Tasarım değişkenleri (design tokens).
+  Renkleri, boşlukları ve fontları tek yerden yönetiriz:
+  bir rengi değiştirmek isteyince sadece buraya dokunursun.
+*/
+
+:root {
+  /* Fontlar: siteyle birlikte barındırılır (npm @fontsource-variable paketleri) */
+  --font-baslik: 'Fraunces Variable', 'Iowan Old Style', Georgia, serif;
+  --font-metin: 'Inter Variable', -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: 'JetBrains Mono Variable', ui-monospace, 'Cascadia Mono', Consolas, monospace;
+
+  /* Boşluk sistemi: 4 px tabanlı */
+  --s-1: 0.25rem;
+  --s-2: 0.5rem;
+  --s-3: 0.75rem;
+  --s-4: 1rem;
+  --s-5: 1.5rem;
+  --s-6: 2rem;
+  --s-7: 3rem;
+  --s-8: 4rem;
+  --s-9: 6rem;
+  --s-10: 8rem;
+
+  /* Yazı boyutları: ekran genişliğine göre akıcı büyür */
+  --t-xs: 0.8125rem;
+  --t-sm: 0.9375rem;
+  --t-md: 1.0625rem;
+  --t-lg: clamp(1.1875rem, 1.1rem + 0.4vw, 1.375rem);
+  --t-xl: clamp(1.5rem, 1.3rem + 0.9vw, 2rem);
+  --t-2xl: clamp(2rem, 1.6rem + 1.8vw, 3rem);
+  --t-hero: clamp(2.875rem, 1.6rem + 6.2vw, 7.25rem);
+
+  --radius-s: 8px;
+  --radius-m: 14px;
+  --radius-l: 22px;
+  --radius-pill: 999px;
+
+  --container: 1200px;
+  --okuma: 68ch;
+
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --hizli: 180ms;
+  --orta: 320ms;
+}
+
+/* ---------- Koyu tema (varsayılan) ---------- */
+:root,
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --zemin: #0b0f17;
+  --yuzey: #121823;
+  --yuzey-2: #171e2b;
+  --kenar: #232c3d;
+  --kenar-guclu: #313c52;
+  --metin: #ede6da;
+  --metin-2: #9a9488;
+  --izgara: rgba(237, 230, 218, 0.035);
+  --izgara-guclu: rgba(237, 230, 218, 0.06);
+  --golge: 0 1px 0 rgba(255, 255, 255, 0.03) inset, 0 20px 40px -24px rgba(0, 0, 0, 0.6);
+
+  /* Vurgu A: bakır */
+  --vurgu: #e3894f;
+  --vurgu-yumusak: rgba(227, 137, 79, 0.12);
+  --vurgu-cizgi: rgba(227, 137, 79, 0.45);
+  --vurgu-uzerinde: #1a0e06;
+}
+
+:root[data-theme='dark'][data-accent='fosfor'] {
+  /* Vurgu B: fosfor yeşili. Şu an kullanılmıyor; denemek için Temel.astro'da data-accent="fosfor" yap. */
+  --vurgu: #7fe0a6;
+  --vurgu-yumusak: rgba(127, 224, 166, 0.1);
+  --vurgu-cizgi: rgba(127, 224, 166, 0.42);
+  --vurgu-uzerinde: #06140c;
+}
+
+/* ---------- Açık tema ---------- */
+:root[data-theme='light'] {
+  color-scheme: light;
+  --zemin: #f5f1e8;
+  --yuzey: #fffdf8;
+  --yuzey-2: #efe9dd;
+  --kenar: #e2dacb;
+  --kenar-guclu: #cfc4b0;
+  --metin: #1b1e25;
+  --metin-2: #5c5f66;
+  --izgara: rgba(27, 30, 37, 0.045);
+  --izgara-guclu: rgba(27, 30, 37, 0.075);
+  --golge: 0 1px 0 rgba(255, 255, 255, 0.8) inset, 0 18px 36px -24px rgba(60, 40, 20, 0.28);
+
+  --vurgu: #a04a24;
+  --vurgu-yumusak: rgba(160, 74, 36, 0.09);
+  --vurgu-cizgi: rgba(160, 74, 36, 0.4);
+  --vurgu-uzerinde: #fff8f0;
+}
+
+:root[data-theme='light'][data-accent='fosfor'] {
+  --vurgu: #1e7a4c;
+  --vurgu-yumusak: rgba(30, 122, 76, 0.09);
+  --vurgu-cizgi: rgba(30, 122, 76, 0.4);
+  --vurgu-uzerinde: #f2fff7;
+}

@@ -1,0 +1,14 @@
+# Yazarlar listesi. Yazı yazan herkes burada bir kez tanımlanır.
+# Yazılarda `yazar: refe` gibi, buradaki `id` değeri yazılır.
+- id: refe
+  isim: refedamlamaz
+  rol: Sitenin sahibi
+  bio: Sakarya'da Elektrik-Elektronik Mühendisliği 2. sınıf öğrencisi. Devreler, robotlar ve yapay zekâ üzerine çalışıyor.
+  github: refe07
+
+# Yeni yazar eklemek için aşağıdaki bloğu kopyala, başındaki # işaretlerini sil ve doldur:
+# - id: kisaad            # küçük harf, boşluksuz, Türkçe karakter yok (ör. ahmet)
+#   isim: Ad Soyad
+#   rol: Yazar
+#   bio: Bir-iki cümlelik kısa tanıtım.
+#   github: github-kullanici-adi

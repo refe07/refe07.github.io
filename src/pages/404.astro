@@ -1,0 +1,133 @@
+---
+import Temel from '../layouts/Temel.astro';
+---
+
+<Temel baslik="Sinyal yok" aciklama="Aradığın sayfa bulunamadı.">
+  <section class="kap bos">
+    <div class="ekran" aria-hidden="true">
+      <svg viewBox="0 0 600 260" preserveAspectRatio="none">
+        <g class="kafes">
+          {Array.from({ length: 9 }, (_, i) => <path d={`M${(i + 1) * 60} 0V260`} />)}
+          {Array.from({ length: 3 }, (_, i) => <path d={`M0 ${(i + 1) * 65}H600`} />)}
+        </g>
+        <path class="eksen" d="M300 0V260M0 130H600" />
+        <path
+          class="hat"
+          d="M0 130H96l3-2 3 3 2-1h40l2 1 2-2 2 2h78l2-1 3 2 2-1H352l2 1 2-2 3 2h60l2-1 2 2H600"
+        />
+        <circle class="nokta" cx="0" cy="130" r="3.5" />
+      </svg>
+      <span class="olcek">CH1 · 0.00 V · ∞ s/div</span>
+    </div>
+
+    <p class="kod mono">Hata 404</p>
+    <h1>Sinyal yok.</h1>
+    <p class="metin">Aradığın sayfa taşınmış ya da hiç var olmamış olabilir. Probu kontrol et, sonra ana sayfaya dön.</p>
+    <div class="eylemler">
+      <a href="/" class="dugme dugme--ana">Ana sayfaya dön <span class="ok" aria-hidden="true">→</span></a>
+      <a href="/projeler" class="dugme">Projelere bak</a>
+    </div>
+  </section>
+</Temel>
+
+<style>
+  .bos {
+    padding-block: clamp(3rem, 2rem + 5vw, 6rem);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+  }
+
+  .ekran {
+    position: relative;
+    width: min(100%, 560px);
+    aspect-ratio: 600 / 260;
+    border: 1px solid var(--kenar-guclu);
+    border-radius: var(--radius-l);
+    background: var(--yuzey);
+    box-shadow: var(--golge), inset 0 0 60px rgba(0, 0, 0, 0.25);
+    overflow: hidden;
+  }
+
+  .ekran svg {
+    width: 100%;
+    height: 100%;
+  }
+
+  .kafes path {
+    stroke: var(--kenar);
+    stroke-width: 1;
+    stroke-dasharray: 2 4;
+    vector-effect: non-scaling-stroke;
+  }
+
+  .eksen {
+    stroke: var(--kenar-guclu);
+    stroke-width: 1;
+    vector-effect: non-scaling-stroke;
+  }
+
+  .hat {
+    fill: none;
+    stroke: var(--vurgu);
+    stroke-width: 1.8;
+    vector-effect: non-scaling-stroke;
+    filter: drop-shadow(0 0 4px var(--vurgu-cizgi));
+  }
+
+  .nokta {
+    fill: var(--vurgu);
+    filter: drop-shadow(0 0 6px var(--vurgu));
+    animation: tara 3.2s linear infinite;
+  }
+
+  @keyframes tara {
+    to {
+      transform: translateX(600px);
+    }
+  }
+
+  .olcek {
+    position: absolute;
+    left: 14px;
+    bottom: 10px;
+    font-family: var(--font-mono);
+    font-size: 0.6875rem;
+    color: var(--metin-2);
+  }
+
+  .kod {
+    margin-top: var(--s-7);
+    color: var(--vurgu);
+  }
+
+  h1 {
+    margin-top: var(--s-3);
+    font-size: clamp(2.5rem, 1.6rem + 4vw, 4.5rem);
+    font-weight: 520;
+    letter-spacing: -0.028em;
+    font-variation-settings: 'opsz' 144;
+  }
+
+  .metin {
+    margin-top: var(--s-4);
+    max-width: 44ch;
+    color: var(--metin-2);
+    font-size: var(--t-lg);
+  }
+
+  .eylemler {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: var(--s-3);
+    margin-top: var(--s-7);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .nokta {
+      display: none;
+    }
+  }
+</style>

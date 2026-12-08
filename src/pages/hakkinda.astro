@@ -1,0 +1,149 @@
+---
+import '../styles/prose.css';
+import { getCollection } from 'astro:content';
+import Temel from '../layouts/Temel.astro';
+import SayfaBasligi from '../components/SayfaBasligi.astro';
+import Avatar from '../components/Avatar.astro';
+import { Content } from '../sayfalar/hakkinda.md';
+import { yazilar } from '../lib/icerik';
+import { SITE } from '../lib/site';
+
+const yazarlar = await getCollection('yazarlar');
+const tum = (await Promise.all((['projeler', 'lab', 'yapayZeka', 'guncellemeler'] as const).map((t) => yazilar(t)))).flat();
+const sayi = (id: string) => tum.filter((y) => y.data.yazar.id === id).length;
+---
+
+<Temel baslik="Hakkında" aciklama="Bu site ve yazarları hakkında.">
+  <SayfaBasligi baslik="Hakkında" aciklama="Bu defter kimin, neden var ve kimler yazıyor." />
+
+  <div class="kap izgara">
+    <div class="prose">
+      <Content />
+    </div>
+
+    <aside aria-labelledby="yazarlar-baslik">
+      <h2 id="yazarlar-baslik">Yazarlar</h2>
+      <ul class="yazarlar">
+        {
+          yazarlar.map((y) => (
+            <li id={y.id} class="yazar">
+              <Avatar isim={y.data.isim} boyut={48} />
+              <div>
+                <p class="y-ad">{y.data.isim}</p>
+                {y.data.rol && <p class="y-rol">{y.data.rol}</p>}
+                <p class="y-bio">{y.data.bio}</p>
+                <p class="y-alt">
+                  <a href={`https://github.com/${y.data.github}`} class="mono">
+                    @{y.data.github}
+                  </a>
+                  <span class="mono">{sayi(y.id)} yazı</span>
+                </p>
+              </div>
+            </li>
+          ))
+        }
+      </ul>
+
+      <div class="davet">
+        <p class="d-baslik">Sen de yazmak ister misin?</p>
+        <p class="d-metin">
+          Git bilmen gerekmiyor. GitHub'da bir dosya ekleyip gönderiyorsun, ben onaylayınca yazın yayına giriyor.
+        </p>
+        <a class="dugme" href={`${SITE.repo}/blob/main/CONTRIBUTING.md`}>Nasıl yazarım? <span class="ok" aria-hidden="true">→</span></a>
+      </div>
+    </aside>
+  </div>
+</Temel>
+
+<style>
+  .izgara {
+    display: grid;
+    gap: var(--s-8);
+    align-items: start;
+  }
+
+  @media (min-width: 1000px) {
+    .izgara {
+      grid-template-columns: minmax(0, 1fr) 24rem;
+    }
+    aside {
+      position: sticky;
+      top: 6rem;
+    }
+  }
+
+  aside h2 {
+    font-size: var(--t-xl);
+    margin-bottom: var(--s-4);
+  }
+
+  .yazarlar {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: var(--s-3);
+  }
+
+  .yazar {
+    display: flex;
+    gap: var(--s-4);
+    padding: var(--s-5);
+    border: 1px solid var(--kenar);
+    border-radius: var(--radius-l);
+    background: var(--yuzey);
+    scroll-margin-top: 6rem;
+  }
+
+  .yazar:target {
+    border-color: var(--vurgu-cizgi);
+  }
+
+  .y-ad {
+    font-family: var(--font-baslik);
+    font-variation-settings: 'opsz' 36;
+    font-size: var(--t-lg);
+    font-weight: 560;
+    line-height: 1.3;
+  }
+
+  .y-rol {
+    font-size: var(--t-xs);
+    color: var(--metin-2);
+  }
+
+  .y-bio {
+    margin-top: var(--s-2);
+    font-size: var(--t-sm);
+    color: var(--metin-2);
+  }
+
+  .y-alt {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--s-3);
+    margin-top: var(--s-3);
+    color: var(--metin-2);
+  }
+
+  .y-alt a {
+    color: var(--vurgu);
+  }
+
+  .davet {
+    margin-top: var(--s-5);
+    padding: var(--s-5);
+    border: 1px dashed var(--kenar-guclu);
+    border-radius: var(--radius-l);
+  }
+
+  .d-baslik {
+    font-weight: 600;
+  }
+
+  .d-metin {
+    margin: var(--s-2) 0 var(--s-4);
+    font-size: var(--t-sm);
+    color: var(--metin-2);
+  }
+</style>

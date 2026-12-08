@@ -1,0 +1,34 @@
+---
+// Yazarın baş harflerinden yapılan küçük yuvarlak (dışarıdan görsel yüklemez).
+interface Props {
+  isim: string;
+  boyut?: number;
+}
+const { isim, boyut = 36 } = Astro.props;
+const harfler = isim
+  .split(/\s+/)
+  .map((p) => p[0])
+  .join('')
+  .slice(0, 2)
+  .toLocaleUpperCase('tr-TR');
+---
+
+<span class="avatar" style={`--b:${boyut}px`} aria-hidden="true">{harfler}</span>
+
+<style>
+  .avatar {
+    display: inline-grid;
+    place-items: center;
+    flex: none;
+    width: var(--b);
+    height: var(--b);
+    border-radius: 50%;
+    background: var(--yuzey-2);
+    border: 1px solid var(--kenar-guclu);
+    color: var(--vurgu);
+    font-family: var(--font-baslik);
+    font-variation-settings: 'opsz' 24;
+    font-weight: 600;
+    font-size: calc(var(--b) * 0.42);
+  }
+</style>
