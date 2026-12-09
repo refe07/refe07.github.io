@@ -10,7 +10,8 @@
     "build": "astro build",
     "preview": "astro preview",
     "astro": "astro",
-    "oyun": "node scripts/devre-kapat-al.mjs"
+    "oyun": "node scripts/devre-kapat-al.mjs",
+    "voltcad": "node scripts/voltcad-al.mjs"
   },
   "dependencies": {
     "@astrojs/sitemap": "^3.7.7",

@@ -24,6 +24,7 @@ Tarayıcıda **http://localhost:4321** adresini aç. Dosyalarda bir şey değiş
 | `npm run build` | Siteyi `dist/` klasörüne derler. Yazılarda hata varsa burada görünür |
 | `npm run preview` | Derlenmiş siteyi yerelde gösterir |
 | `npm run oyun` | `../devre_kapat/devre_kapat.html` dosyasındaki oyunu siteye aktarır (`public/oyun/devre-kapat/`) |
+| `npm run voltcad` | VoltCAD'i (`C:/Users/R.Efe/.gemini/antigravity/scratch/voltcad`) derleyip siteye aktarır (`public/uygulama/voltcad/`). Sürüm adı `scripts/voltcad-al.mjs` içindeki `SURUM` satırında |
 
 ## 2. Yeni yazı ekleme
 
