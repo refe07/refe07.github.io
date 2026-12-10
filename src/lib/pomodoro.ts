@@ -26,7 +26,7 @@ const gunAdi = (t: number) => {
 const sure = (ayar: Ayar, a: Asama) => ayar[a] * DK;
 
 export function sureKistir(n: unknown): number {
-  if (n === '' || n === null || n === undefined) return 25;
+  if (n === null || n === undefined || (typeof n === 'string' && n.trim() === '')) return 25;
   const s = Number(n);
   if (!Number.isFinite(s)) return 25;
   return Math.min(180, Math.max(1, Math.round(s)));
@@ -64,8 +64,10 @@ export function ilerlet(d: Durum, simdi: number): { durum: Durum; bitti: boolean
   let bitenOdak = gun === d.gun ? d.bitenOdak : 0;
   let sonraki: Asama = 'odak';
   if (d.asama === 'odak') {
-    bitenOdak += 1;
-    sonraki = bitenOdak % 4 === 0 ? 'uzun' : 'kisa';
+    // Dün biten (ör. gece açık bırakılıp sabah bakılan) bir odak bugüne sayılmaz.
+    const bugunBitti = gunAdi(d.bitis ?? simdi) === gun;
+    if (bugunBitti) bitenOdak += 1;
+    sonraki = bugunBitti && bitenOdak % 4 === 0 ? 'uzun' : 'kisa';
   }
   return { durum: asamaSec({ ...d, bitenOdak, gun }, sonraki), bitti: true };
 }
@@ -104,7 +106,9 @@ export function yukle(json: string | null, simdi: number): Durum {
   const ayniGun = k.gun === temel.gun;
   const bitenOdak = ayniGun && Number.isInteger(k.bitenOdak) && (k.bitenOdak as number) >= 0 ? (k.bitenOdak as number) : 0;
   const tam = sure(ayar, asama);
-  const calisiyor = k.calisiyor === true && typeof k.bitis === 'number' && Number.isFinite(k.bitis);
+  // Bitiş anı, şimdiden bir tam süreden daha ileride olamaz (bozuk kayıt ya da saat oynaması).
+  const calisiyor =
+    k.calisiyor === true && typeof k.bitis === 'number' && Number.isFinite(k.bitis) && k.bitis <= simdi + tam;
   const kalanMs = typeof k.kalanMs === 'number' && k.kalanMs >= 0 && k.kalanMs <= tam ? k.kalanMs : tam;
   return { asama, calisiyor, bitis: calisiyor ? (k.bitis as number) : null, kalanMs, bitenOdak, gun: temel.gun, ayar };
 }

@@ -116,3 +116,50 @@ test('ayar degisimi duraklatilmis ayni asama kalan kisilir', () => {
   d = ayarDegistir(d, { ...d.ayar, odak: 25 }, 6 * DK);
   assert.equal(kalan(d, 6 * DK), 25 * DK);
 });
+
+import { sifirla, asamaSec } from './pomodoro.ts';
+
+test('gece boyu acik kalan oturum yeni gune sayilmaz', () => {
+  const t0 = new Date(2026, 11, 9, 23, 0).getTime();
+  const d = baslat({ ...yeniDurum(VARSAYILAN, t0), bitenOdak: 2 }, t0); // 23:25'te biter
+  const sabah = new Date(2026, 11, 10, 8, 0).getTime();
+  const s = ilerlet(yukle(kaydet(d), sabah), sabah);
+  assert.equal(s.durum.bitenOdak, 0);
+  assert.equal(s.durum.asama, 'kisa');
+  assert.equal(s.durum.gun, '2026-12-10');
+});
+
+test('kayitli bitis tam sureden uzaksa gecersiz', () => {
+  const t = new Date(2026, 11, 10, 9).getTime();
+  const d = { ...baslat(yeniDurum(VARSAYILAN, t), t), bitis: t + 999 * DK };
+  const y = yukle(kaydet(d), t);
+  assert.equal(y.calisiyor, false);
+  assert.equal(kalan(y, t), 25 * DK);
+});
+
+test('kayitli calisan oturum geri yuklenir', () => {
+  const t = new Date(2026, 11, 10, 9).getTime();
+  const d = baslat(yeniDurum(VARSAYILAN, t), t);
+  const y = yukle(kaydet(d), t + 5 * DK);
+  assert.equal(y.calisiyor, true);
+  assert.equal(kalan(y, t + 5 * DK), 20 * DK);
+});
+
+test('bosluklu giris varsayilan', () => {
+  assert.equal(sureKistir('  '), 25);
+  assert.equal(sureKistir(' 40 '), 40);
+});
+
+test('sifirla asamanin tam suresine doner ve durur', () => {
+  let d = baslat(yeniDurum(VARSAYILAN, 0), 0);
+  d = sifirla(d);
+  assert.equal(d.calisiyor, false);
+  assert.equal(kalan(d, 5 * DK), 25 * DK);
+});
+
+test('asamaSec asamayi degistirir sayaci etkilemez', () => {
+  const d = asamaSec({ ...yeniDurum(VARSAYILAN, 0), bitenOdak: 2 }, 'uzun');
+  assert.equal(d.asama, 'uzun');
+  assert.equal(d.bitenOdak, 2);
+  assert.equal(kalan(d, 0), 15 * DK);
+});
