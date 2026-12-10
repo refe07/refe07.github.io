@@ -82,7 +82,7 @@ const CEVRE = 2 * Math.PI * 46;
 
 <script>
   import {
-    VARSAYILAN, yeniDurum, baslat, duraklat, sifirla, asamaSec, kalan, ilerlet, sureKistir, kaydet, yukle, bicimle,
+    baslat, duraklat, sifirla, asamaSec, ayarDegistir, kalan, ilerlet, sureKistir, kaydet, yukle, bicimle,
     type Asama, type Durum,
   } from '../lib/pomodoro.ts';
 
@@ -106,10 +106,25 @@ const CEVRE = 2 * Math.PI * 46;
   const baslatD = $<HTMLButtonElement>('baslat');
   const girisler = { odak: $<HTMLInputElement>('s-odak'), kisa: $<HTMLInputElement>('s-kisa'), uzun: $<HTMLInputElement>('s-uzun') };
 
+  // Ses: tarayıcılar AudioContext'i ancak bir dokunuş/tuşla açtırır.
+  // Bitiş sesi Web Audio saatine önceden planlanır; arka plan sekmesinde zamanlayıcılar yavaşlasa da zamanında çalar.
   let ses: AudioContext | null = null;
-  function bip() {
-    if (!ses) return;
-    const t0 = ses.currentTime;
+  let planli: OscillatorNode[] = [];
+  let planliBitis: number | null = null;
+
+  function sesAc() {
+    try {
+      ses ??= new AudioContext();
+      if (ses.state !== 'running') ses.resume().then(planla, () => {});
+    } catch {
+      ses = null;
+    }
+    planla();
+  }
+
+  function tonlar(t0: number): OscillatorNode[] {
+    if (!ses) return [];
+    const liste: OscillatorNode[] = [];
     for (const ofs of [0, 0.25]) {
       const o = ses.createOscillator();
       const g = ses.createGain();
@@ -120,7 +135,25 @@ const CEVRE = 2 * Math.PI * 46;
       o.connect(g).connect(ses.destination);
       o.start(t0 + ofs);
       o.stop(t0 + ofs + 0.16);
+      liste.push(o);
     }
+    return liste;
+  }
+
+  function planla() {
+    for (const o of planli) {
+      try {
+        o.stop();
+      } catch {
+        /* zaten bitti */
+      }
+    }
+    planli = [];
+    planliBitis = null;
+    if (!ses || ses.state !== 'running' || !d.calisiyor || d.bitis === null) return;
+    planli = tonlar(ses.currentTime + kalan(d, Date.now()) / 1000);
+    planliBitis = d.bitis;
+    sayac.dataset.ses = 'hazir';
   }
 
   function sakla() {
@@ -137,7 +170,7 @@ const CEVRE = 2 * Math.PI * 46;
     const tam = d.ayar[d.asama] * 60_000;
     sayac.textContent = bicimle(k);
     sayac.setAttribute('datetime', `PT${Math.ceil(k / 1000)}S`);
-    halka.style.strokeDashoffset = String(cevre * (1 - k / tam));
+    halka.style.strokeDashoffset = String(cevre * (1 - Math.min(1, Math.max(0, k / tam))));
     $('asama-adi').textContent = ADLAR[d.asama];
     baslatD.textContent = d.calisiyor ? 'Duraklat' : k < tam ? 'Devam et' : 'Başlat';
     document.querySelectorAll<HTMLButtonElement>('[data-asama]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.asama === d.asama)));
@@ -152,29 +185,27 @@ const CEVRE = 2 * Math.PI * 46;
   }
 
   function degistir(yeni: Durum) {
+    const planDegisti = yeni.calisiyor !== d.calisiyor || yeni.bitis !== d.bitis;
     d = yeni;
     sakla();
+    if (planDegisti) planla();
     ciz();
   }
 
   function tik() {
+    const oncekiBitis = d.bitis;
     const s = ilerlet(d, Date.now());
     if (s.bitti) {
+      const planliydi = planliBitis !== null && planliBitis === oncekiBitis;
+      planli = []; // planlanan tonlar çalıyor; durdurma
       degistir(s.durum);
-      bip();
+      if (!planliydi && ses?.state === 'running') tonlar(ses.currentTime);
       $('duyuru').textContent = `Süre doldu. Sırada: ${ADLAR[d.asama]}.`;
     } else ciz();
   }
 
   function baslatDuraklat() {
-    if (!ses) {
-      try {
-        ses = new AudioContext();
-      } catch {
-        ses = null;
-      }
-    }
-    ses?.resume();
+    sesAc();
     degistir(d.calisiyor ? duraklat(d, Date.now()) : baslat(d, Date.now()));
   }
 
@@ -186,21 +217,25 @@ const CEVRE = 2 * Math.PI * 46;
   );
   document.querySelectorAll<HTMLButtonElement>('.hazir').forEach((b) =>
     b.addEventListener('click', () => {
-      const ayar = { ...d.ayar, odak: Number(b.dataset.odak), kisa: Number(b.dataset.kisa) };
-      degistir(d.calisiyor ? { ...d, ayar } : sifirla({ ...d, ayar }));
+      degistir(ayarDegistir(d, { ...d.ayar, odak: Number(b.dataset.odak), kisa: Number(b.dataset.kisa) }, Date.now()));
     }),
   );
   for (const a of ['odak', 'kisa', 'uzun'] as const) {
     girisler[a].addEventListener('change', () => {
       const ayar = { ...d.ayar, [a]: sureKistir(girisler[a].value) };
       girisler[a].value = String(ayar[a]);
-      degistir(d.calisiyor ? { ...d, ayar } : sifirla({ ...d, ayar }));
+      degistir(ayarDegistir(d, ayar, Date.now()));
     });
   }
+  let sonGiris: 'fare' | 'klavye' = 'fare';
+  document.addEventListener('pointerdown', () => (sonGiris = 'fare'), true);
   document.addEventListener('keydown', (e) => {
+    if (e.code !== 'Space') sonGiris = 'klavye';
     if (e.code !== 'Space' || e.repeat) return;
     const hedef = e.target as HTMLElement;
-    if (hedef.closest('input, textarea, select, button, summary, a, [contenteditable]')) return;
+    if (hedef.closest('input, textarea, select, summary, a, [contenteditable]')) return;
+    // Tab ile gelinmiş düğmede Boşluk o düğmeye basar; fareyle tıklanmış düğmede başlat/duraklat olur.
+    if (hedef.closest('button') && sonGiris === 'klavye') return;
     e.preventDefault();
     baslatDuraklat();
   });
@@ -212,6 +247,9 @@ const CEVRE = 2 * Math.PI * 46;
   sakla();
   ciz();
   setInterval(tik, 250);
+  // Sayfa yenilendiyse ya da başka sayfadan dönüldüyse ses ilk dokunuşta açılır.
+  document.addEventListener('pointerdown', sesAc);
+  document.addEventListener('keydown', sesAc);
   document.addEventListener('visibilitychange', tik);
 
   // Spotify: sadece tıklanınca yüklenir

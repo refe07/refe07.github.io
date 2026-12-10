@@ -60,13 +60,25 @@ export function asamaSec(d: Durum, a: Asama): Durum {
 
 export function ilerlet(d: Durum, simdi: number): { durum: Durum; bitti: boolean } {
   if (!d.calisiyor || kalan(d, simdi) > 0) return { durum: d, bitti: false };
-  let bitenOdak = d.bitenOdak;
+  const gun = gunAdi(simdi); // sekme gece yarısını geçtiyse sayı yeni günden başlar
+  let bitenOdak = gun === d.gun ? d.bitenOdak : 0;
   let sonraki: Asama = 'odak';
   if (d.asama === 'odak') {
     bitenOdak += 1;
     sonraki = bitenOdak % 4 === 0 ? 'uzun' : 'kisa';
   }
-  return { durum: asamaSec({ ...d, bitenOdak }, sonraki), bitti: true };
+  return { durum: asamaSec({ ...d, bitenOdak, gun }, sonraki), bitti: true };
+}
+
+// Süre ayarı oturum ortasında değişirse: başlamamış aşama yeni süreyi alır,
+// başlamış aşamada kalan süre yeni tam süreyi aşmayacak şekilde kısılır, ilerleme kaybolmaz.
+export function ayarDegistir(d: Durum, ayar: Ayar, simdi: number): Durum {
+  const yeni: Ayar = { odak: sureKistir(ayar.odak), kisa: sureKistir(ayar.kisa), uzun: sureKistir(ayar.uzun) };
+  const eskiTam = sure(d.ayar, d.asama);
+  const yeniTam = sure(yeni, d.asama);
+  if (d.calisiyor && d.bitis !== null) return { ...d, ayar: yeni, bitis: Math.min(d.bitis, simdi + yeniTam) };
+  const kalanMs = d.kalanMs === eskiTam ? yeniTam : Math.min(d.kalanMs, yeniTam);
+  return { ...d, ayar: yeni, kalanMs };
 }
 
 export function kaydet(d: Durum): string {

@@ -75,3 +75,44 @@ test('bicimle', () => {
   assert.equal(bicimle(0), '00:00');
   assert.equal(bicimle(120 * DK), '120:00');
 });
+
+import { ayarDegistir } from './pomodoro.ts';
+
+test('gece yarisi acik sekme', () => {
+  const t0 = new Date(2026, 11, 9, 23, 50).getTime();
+  let d = { ...yeniDurum(VARSAYILAN, t0), bitenOdak: 3 };
+  d = baslat(d, t0);
+  const s = ilerlet(d, t0 + 26 * DK); // 00:16, ertesi gün
+  assert.equal(s.durum.gun, '2026-12-10');
+  assert.equal(s.durum.bitenOdak, 1);
+  assert.equal(yukle(kaydet(s.durum), t0 + 8 * 60 * DK).bitenOdak, 1);
+});
+
+test('ayar degisimi duraklatilmis baska asama', () => {
+  let d = baslat(yeniDurum(VARSAYILAN, 0), 0);
+  d = duraklat(d, 18 * DK);
+  d = ayarDegistir(d, { ...d.ayar, uzun: 20 }, 20 * DK);
+  assert.equal(kalan(d, 20 * DK), 7 * DK);
+});
+
+test('ayar degisimi taze asama yeni sureyi alir', () => {
+  const d = ayarDegistir(yeniDurum(VARSAYILAN, 0), { ...VARSAYILAN, odak: 50 }, 0);
+  assert.equal(kalan(d, 0), 50 * DK);
+});
+
+test('ayar degisimi calisirken kalan yeni sureyi asmaz', () => {
+  let d = baslat({ ...yeniDurum({ ...VARSAYILAN, odak: 50 }, 0) }, 0);
+  d = ayarDegistir(d, { ...d.ayar, odak: 25 }, 10 * DK);
+  assert.equal(kalan(d, 10 * DK), 25 * DK);
+  assert.equal(d.calisiyor, true);
+  d = duraklat(d, 12 * DK);
+  assert.equal(kalan(d, 12 * DK), 23 * DK);
+  assert.equal(yukle(kaydet(d), 12 * DK).kalanMs, 23 * DK);
+});
+
+test('ayar degisimi duraklatilmis ayni asama kalan kisilir', () => {
+  let d = baslat(yeniDurum({ ...VARSAYILAN, odak: 50 }, 0), 0);
+  d = duraklat(d, 5 * DK); // 45 dk kaldı
+  d = ayarDegistir(d, { ...d.ayar, odak: 25 }, 6 * DK);
+  assert.equal(kalan(d, 6 * DK), 25 * DK);
+});
