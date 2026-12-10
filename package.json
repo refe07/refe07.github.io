@@ -11,7 +11,8 @@
     "preview": "astro preview",
     "astro": "astro",
     "oyun": "node scripts/devre-kapat-al.mjs",
-    "voltcad": "node scripts/voltcad-al.mjs"
+    "voltcad": "node scripts/voltcad-al.mjs",
+    "test": "node --test \"src/lib/*.test.ts\""
   },
   "dependencies": {
     "@astrojs/sitemap": "^3.7.7",
