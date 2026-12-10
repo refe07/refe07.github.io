@@ -1,0 +1,499 @@
+---
+// Çalış sayfası: Pomodoro zamanlayıcı + tıklanınca yüklenen Spotify listesi.
+// Zamanlayıcı mantığı src/lib/pomodoro.ts içinde (testleri: npm test).
+import Temel from '../layouts/Temel.astro';
+import SayfaBasligi from '../components/SayfaBasligi.astro';
+
+const LISTE = {
+  ad: 'Lofi Caz Ders Modu',
+  gomme: 'https://open.spotify.com/embed/playlist/2yhkRp7gSgvF62qeNZcEbk',
+  link: 'https://open.spotify.com/playlist/2yhkRp7gSgvF62qeNZcEbk',
+};
+const CEVRE = 2 * Math.PI * 46;
+---
+
+<Temel baslik="Çalış" aciklama="Pomodoro zamanlayıcı ve ders çalışırken dinlediğim Spotify listesi.">
+  <SayfaBasligi baslik="Çalış" aciklama="Pomodoro zamanlayıcı ve ders çalışırken dinlediğim liste. 25 dakika odak, 5 dakika mola; dört odakta bir uzun mola." />
+
+  <div class="kap izgara">
+    <section class="kart sayac-kart" aria-labelledby="sayac-baslik">
+      <h2 id="sayac-baslik" class="gizli">Zamanlayıcı</h2>
+
+      <div class="asamalar" role="group" aria-label="Aşama">
+        <button type="button" data-asama="odak" aria-pressed="true">Odak</button>
+        <button type="button" data-asama="kisa" aria-pressed="false">Kısa mola</button>
+        <button type="button" data-asama="uzun" aria-pressed="false">Uzun mola</button>
+      </div>
+
+      <div class="halka">
+        <svg viewBox="0 0 100 100" aria-hidden="true">
+          <circle class="iz" cx="50" cy="50" r="46"></circle>
+          <circle class="dolu" id="halka" cx="50" cy="50" r="46" stroke-dasharray={CEVRE} stroke-dashoffset="0"></circle>
+        </svg>
+        <div class="orta">
+          <time id="sayac" class="sayac">25:00</time>
+          <span id="asama-adi" class="asama-adi">Odak</span>
+        </div>
+      </div>
+
+      <div class="kontroller">
+        <button type="button" class="dugme dugme--ana" id="baslat">Başlat</button>
+        <button type="button" class="dugme" id="sifirla">Sıfırla</button>
+        <button type="button" class="dugme" id="atla">Atla</button>
+      </div>
+
+      <div class="bugun">
+        <span>Bugün: <strong id="biten">0</strong> odak</span>
+        <span class="noktalar" id="noktalar" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+      </div>
+
+      <div class="ayarlar">
+        <span class="ayar-etiket">Süreler</span>
+        <button type="button" class="hazir" data-odak="25" data-kisa="5">25 / 5</button>
+        <button type="button" class="hazir" data-odak="50" data-kisa="10">50 / 10</button>
+        <details>
+          <summary>Özel</summary>
+          <div class="ozel">
+            <label>Odak <input type="number" id="s-odak" min="1" max="180" inputmode="numeric" /> dk</label>
+            <label>Kısa mola <input type="number" id="s-kisa" min="1" max="180" inputmode="numeric" /> dk</label>
+            <label>Uzun mola <input type="number" id="s-uzun" min="1" max="180" inputmode="numeric" /> dk</label>
+          </div>
+        </details>
+      </div>
+
+      <p class="ipucu">Boşluk tuşu başlatır ve duraklatır. Süre bitince kısa bir ses çalar. Ayarların sadece bu tarayıcıda saklanır.</p>
+      <p class="gizli" id="duyuru" aria-live="polite"></p>
+    </section>
+
+    <section class="kart muzik-kart" aria-labelledby="muzik-baslik">
+      <h2 id="muzik-baslik">{LISTE.ad}</h2>
+      <p class="aciklama">Ders çalışırken dinlediğim Spotify listesi.</p>
+      <div id="oynatici" class="oynatici" data-src={LISTE.gomme} data-ad={LISTE.ad}>
+        <button type="button" class="dugme dugme--ana" id="liste-ac">▶ Listeyi aç</button>
+        <p class="not">
+          Düğmeye basınca Spotify oynatıcısı yüklenir. Spotify'a giriş yapmadıysan şarkılar 30 saniyelik önizleme olarak
+          çalabilir.
+        </p>
+      </div>
+      <a class="spotify-link" href={LISTE.link} rel="noopener">Spotify'da aç ↗</a>
+    </section>
+  </div>
+</Temel>
+
+<script>
+  import {
+    VARSAYILAN, yeniDurum, baslat, duraklat, sifirla, asamaSec, kalan, ilerlet, sureKistir, kaydet, yukle, bicimle,
+    type Asama, type Durum,
+  } from '../lib/pomodoro.ts';
+
+  const ANAHTAR = 'calis:v1';
+  const ADLAR: Record<Asama, string> = { odak: 'Odak', kisa: 'Kısa mola', uzun: 'Uzun mola' };
+  const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+  const ilkBaslik = document.title;
+
+  const oku = () => {
+    try {
+      return localStorage.getItem(ANAHTAR);
+    } catch {
+      return null;
+    }
+  };
+  let d: Durum = yukle(oku(), Date.now());
+
+  const halka = $<HTMLElement>('halka') as unknown as SVGCircleElement;
+  const cevre = Number(halka.getAttribute('stroke-dasharray'));
+  const sayac = $('sayac');
+  const baslatD = $<HTMLButtonElement>('baslat');
+  const girisler = { odak: $<HTMLInputElement>('s-odak'), kisa: $<HTMLInputElement>('s-kisa'), uzun: $<HTMLInputElement>('s-uzun') };
+
+  let ses: AudioContext | null = null;
+  function bip() {
+    if (!ses) return;
+    const t0 = ses.currentTime;
+    for (const ofs of [0, 0.25]) {
+      const o = ses.createOscillator();
+      const g = ses.createGain();
+      o.frequency.value = 880;
+      g.gain.setValueAtTime(0.0001, t0 + ofs);
+      g.gain.exponentialRampToValueAtTime(0.25, t0 + ofs + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + ofs + 0.15);
+      o.connect(g).connect(ses.destination);
+      o.start(t0 + ofs);
+      o.stop(t0 + ofs + 0.16);
+    }
+  }
+
+  function sakla() {
+    try {
+      localStorage.setItem(ANAHTAR, kaydet(d));
+    } catch {
+      /* gizli sekme vb.: saklamadan devam */
+    }
+  }
+
+  function ciz() {
+    const simdi = Date.now();
+    const k = kalan(d, simdi);
+    const tam = d.ayar[d.asama] * 60_000;
+    sayac.textContent = bicimle(k);
+    sayac.setAttribute('datetime', `PT${Math.ceil(k / 1000)}S`);
+    halka.style.strokeDashoffset = String(cevre * (1 - k / tam));
+    $('asama-adi').textContent = ADLAR[d.asama];
+    baslatD.textContent = d.calisiyor ? 'Duraklat' : k < tam ? 'Devam et' : 'Başlat';
+    document.querySelectorAll<HTMLButtonElement>('[data-asama]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.asama === d.asama)));
+    document.querySelectorAll<HTMLButtonElement>('.hazir').forEach((b) =>
+      b.setAttribute('aria-pressed', String(Number(b.dataset.odak) === d.ayar.odak && Number(b.dataset.kisa) === d.ayar.kisa)),
+    );
+    $('biten').textContent = String(d.bitenOdak);
+    const dolu = d.bitenOdak % 4 === 0 && d.bitenOdak > 0 && d.asama === 'uzun' ? 4 : d.bitenOdak % 4;
+    $('noktalar').querySelectorAll('i').forEach((n, i) => n.classList.toggle('dolu', i < dolu));
+    for (const a of ['odak', 'kisa', 'uzun'] as const) if (document.activeElement !== girisler[a]) girisler[a].value = String(d.ayar[a]);
+    document.title = d.calisiyor ? `${bicimle(k)} · ${ADLAR[d.asama]} · refedamlamaz` : ilkBaslik;
+  }
+
+  function degistir(yeni: Durum) {
+    d = yeni;
+    sakla();
+    ciz();
+  }
+
+  function tik() {
+    const s = ilerlet(d, Date.now());
+    if (s.bitti) {
+      degistir(s.durum);
+      bip();
+      $('duyuru').textContent = `Süre doldu. Sırada: ${ADLAR[d.asama]}.`;
+    } else ciz();
+  }
+
+  function baslatDuraklat() {
+    if (!ses) {
+      try {
+        ses = new AudioContext();
+      } catch {
+        ses = null;
+      }
+    }
+    ses?.resume();
+    degistir(d.calisiyor ? duraklat(d, Date.now()) : baslat(d, Date.now()));
+  }
+
+  baslatD.addEventListener('click', baslatDuraklat);
+  $('sifirla').addEventListener('click', () => degistir(sifirla(d)));
+  $('atla').addEventListener('click', () => degistir(asamaSec(d, d.asama === 'odak' ? 'kisa' : 'odak')));
+  document.querySelectorAll<HTMLButtonElement>('[data-asama]').forEach((b) =>
+    b.addEventListener('click', () => degistir(asamaSec(d, b.dataset.asama as Asama))),
+  );
+  document.querySelectorAll<HTMLButtonElement>('.hazir').forEach((b) =>
+    b.addEventListener('click', () => {
+      const ayar = { ...d.ayar, odak: Number(b.dataset.odak), kisa: Number(b.dataset.kisa) };
+      degistir(d.calisiyor ? { ...d, ayar } : sifirla({ ...d, ayar }));
+    }),
+  );
+  for (const a of ['odak', 'kisa', 'uzun'] as const) {
+    girisler[a].addEventListener('change', () => {
+      const ayar = { ...d.ayar, [a]: sureKistir(girisler[a].value) };
+      girisler[a].value = String(ayar[a]);
+      degistir(d.calisiyor ? { ...d, ayar } : sifirla({ ...d, ayar }));
+    });
+  }
+  document.addEventListener('keydown', (e) => {
+    if (e.code !== 'Space' || e.repeat) return;
+    const hedef = e.target as HTMLElement;
+    if (hedef.closest('input, textarea, select, button, summary, a, [contenteditable]')) return;
+    e.preventDefault();
+    baslatDuraklat();
+  });
+
+  // Sayfa yüklenirken kayıtlı bir oturum bitmiş olabilir: sessizce ilerlet.
+  const ilk = ilerlet(d, Date.now());
+  if (ilk.bitti) d = ilk.durum;
+  if (!d.calisiyor && d.kalanMs > d.ayar[d.asama] * 60_000) d = sifirla(d);
+  sakla();
+  ciz();
+  setInterval(tik, 250);
+  document.addEventListener('visibilitychange', tik);
+
+  // Spotify: sadece tıklanınca yüklenir
+  $('liste-ac').addEventListener('click', () => {
+    const kutu = $('oynatici');
+    const f = document.createElement('iframe');
+    f.src = kutu.dataset.src!;
+    f.title = `Spotify: ${kutu.dataset.ad}`;
+    f.height = '352';
+    f.loading = 'lazy';
+    f.allow = 'autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture';
+    kutu.replaceChildren(f);
+  });
+</script>
+
+<style>
+  .izgara {
+    display: grid;
+    gap: var(--s-5);
+    align-items: start;
+  }
+  @media (min-width: 960px) {
+    .izgara {
+      grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+    }
+  }
+
+  .kart {
+    background: var(--yuzey);
+    border: 1px solid var(--kenar);
+    border-radius: var(--radius-l);
+    box-shadow: var(--golge);
+    padding: var(--s-6);
+  }
+  @media (max-width: 640px) {
+    .kart {
+      padding: var(--s-5);
+    }
+  }
+
+  .gizli {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .asamalar {
+    display: flex;
+    gap: var(--s-1);
+    padding: var(--s-1);
+    border: 1px solid var(--kenar);
+    border-radius: var(--radius-pill);
+    width: fit-content;
+    max-width: 100%;
+    margin-inline: auto;
+  }
+  .asamalar button,
+  .hazir {
+    border: 0;
+    background: transparent;
+    color: var(--metin-2);
+    font: inherit;
+    font-size: var(--t-sm);
+    font-weight: 540;
+    padding: var(--s-2) var(--s-4);
+    border-radius: var(--radius-pill);
+    cursor: pointer;
+    min-height: 40px;
+  }
+  .asamalar button[aria-pressed='true'],
+  .hazir[aria-pressed='true'] {
+    background: var(--vurgu-yumusak);
+    color: var(--metin);
+    box-shadow: inset 0 0 0 1px var(--vurgu-cizgi);
+  }
+  @media (max-width: 420px) {
+    .asamalar button {
+      padding-inline: var(--s-3);
+    }
+  }
+
+  .halka {
+    position: relative;
+    width: min(100%, 320px);
+    aspect-ratio: 1;
+    margin: var(--s-6) auto var(--s-5);
+  }
+  .halka svg {
+    width: 100%;
+    height: 100%;
+    transform: rotate(-90deg);
+  }
+  .halka circle {
+    fill: none;
+    stroke-width: 3;
+  }
+  .halka .iz {
+    stroke: var(--kenar);
+  }
+  .halka .dolu {
+    stroke: var(--vurgu);
+    stroke-linecap: round;
+    transition: stroke-dashoffset 250ms linear;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .halka .dolu {
+      transition: none;
+    }
+  }
+  .orta {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-content: center;
+    text-align: center;
+    gap: var(--s-1);
+  }
+  .sayac {
+    font-family: var(--font-mono);
+    font-size: clamp(3rem, 2.2rem + 4vw, 4.5rem);
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.02em;
+    color: var(--metin);
+  }
+  .asama-adi {
+    color: var(--metin-2);
+    font-size: var(--t-sm);
+  }
+
+  .kontroller {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: var(--s-2);
+  }
+  #baslat {
+    min-width: 9.5rem;
+    justify-content: center;
+  }
+  @media (max-width: 420px) {
+    .kontroller .dugme {
+      padding-inline: var(--s-4);
+    }
+    #baslat {
+      min-width: 7.5rem;
+    }
+  }
+
+  .bugun {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: var(--s-3);
+    margin-top: var(--s-5);
+    color: var(--metin-2);
+    font-size: var(--t-sm);
+  }
+  .bugun strong {
+    color: var(--metin);
+  }
+  .noktalar {
+    display: inline-flex;
+    gap: 6px;
+  }
+  .noktalar i {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    border: 1.5px solid var(--kenar-guclu);
+  }
+  .noktalar i.dolu {
+    background: var(--vurgu);
+    border-color: var(--vurgu);
+  }
+
+  .ayarlar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: var(--s-2);
+    margin-top: var(--s-5);
+    padding-top: var(--s-5);
+    border-top: 1px solid var(--kenar);
+  }
+  .ayar-etiket {
+    color: var(--metin-2);
+    font-size: var(--t-sm);
+    margin-right: var(--s-1);
+  }
+  details {
+    font-size: var(--t-sm);
+  }
+  summary {
+    cursor: pointer;
+    color: var(--metin-2);
+    padding: var(--s-2) var(--s-4);
+    border-radius: var(--radius-pill);
+    min-height: 40px;
+    display: inline-flex;
+    align-items: center;
+  }
+  details[open] summary {
+    color: var(--metin);
+  }
+  .ozel {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s-3);
+    justify-content: center;
+    margin-top: var(--s-3);
+  }
+  .ozel label {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--s-2);
+    color: var(--metin-2);
+  }
+  .ozel input {
+    width: 4.5rem;
+    min-height: 40px;
+    padding: 0 var(--s-2);
+    border: 1px solid var(--kenar-guclu);
+    border-radius: var(--radius-s);
+    background: var(--yuzey-2);
+    color: var(--metin);
+    font: inherit;
+    font-family: var(--font-mono);
+    text-align: center;
+  }
+
+  .ipucu {
+    margin: var(--s-5) 0 0;
+    text-align: center;
+    color: var(--metin-2);
+    font-size: var(--t-xs);
+  }
+
+  .muzik-kart h2 {
+    font-size: var(--t-xl);
+    margin: 0;
+  }
+  .aciklama {
+    color: var(--metin-2);
+    margin: var(--s-2) 0 var(--s-5);
+  }
+  .oynatici {
+    min-height: 352px;
+    border: 1px dashed var(--kenar-guclu);
+    border-radius: var(--radius-m);
+    display: grid;
+    place-content: center;
+    justify-items: center;
+    gap: var(--s-4);
+    padding: var(--s-5);
+    text-align: center;
+  }
+  .oynatici:has(:global(iframe)) {
+    border: 0;
+    padding: 0;
+    display: block;
+  }
+  .oynatici :global(iframe) {
+    display: block;
+    width: 100%;
+    border: 0;
+    border-radius: var(--radius-m);
+  }
+  .not {
+    margin: 0;
+    color: var(--metin-2);
+    font-size: var(--t-xs);
+    max-width: 36ch;
+  }
+  .spotify-link {
+    display: inline-block;
+    margin-top: var(--s-4);
+    color: var(--metin-2);
+    font-size: var(--t-sm);
+  }
+</style>

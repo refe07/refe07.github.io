@@ -13,6 +13,7 @@ export const MENU = [
   { ad: 'Yapay zekâ', yol: '/yapay-zeka' },
   { ad: 'Güncellemeler', yol: '/guncellemeler' },
   { ad: 'Kaynaklar', yol: '/kaynaklar' },
+  { ad: 'Çalış', yol: '/calis' },
   { ad: 'Hakkında', yol: '/hakkinda' },
 ];
 
