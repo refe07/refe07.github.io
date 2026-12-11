@@ -1,0 +1,515 @@
+---
+// Araçlar sayfası: elektronikte sık yapılan küçük hesaplar.
+// Hesaplar src/lib/araclar.ts içinde (testleri: npm test).
+import Temel from '../layouts/Temel.astro';
+import SayfaBasligi from '../components/SayfaBasligi.astro';
+
+const RENKLER = [
+  { id: 'siyah', ad: 'Siyah', hex: '#1d1d1f' },
+  { id: 'kahverengi', ad: 'Kahverengi', hex: '#7a4a24' },
+  { id: 'kirmizi', ad: 'Kırmızı', hex: '#d23b2e' },
+  { id: 'turuncu', ad: 'Turuncu', hex: '#ef8a2a' },
+  { id: 'sari', ad: 'Sarı', hex: '#f2cf3a' },
+  { id: 'yesil', ad: 'Yeşil', hex: '#3a9b4a' },
+  { id: 'mavi', ad: 'Mavi', hex: '#2f6fd0' },
+  { id: 'mor', ad: 'Mor', hex: '#8150c0' },
+  { id: 'gri', ad: 'Gri', hex: '#8a8a8a' },
+  { id: 'beyaz', ad: 'Beyaz', hex: '#f4f4f4' },
+  { id: 'altin', ad: 'Altın', hex: '#c9a227' },
+  { id: 'gumus', ad: 'Gümüş', hex: '#c0c4c8' },
+];
+const RAKAM_RENK = RENKLER.slice(0, 10);
+const TOLERANS_RENK = RENKLER.filter((r) =>
+  ['kahverengi', 'kirmizi', 'yesil', 'mavi', 'mor', 'gri', 'altin', 'gumus'].includes(r.id),
+);
+
+// Bant seçicileri: [etiket, seçenekler, varsayılan]. 4 bantlıda 3. rakam gizlenir.
+const BANTLAR = [
+  { id: 'b1', ad: '1. rakam', secenek: RAKAM_RENK, varsayilan: 'sari' },
+  { id: 'b2', ad: '2. rakam', secenek: RAKAM_RENK, varsayilan: 'mor' },
+  { id: 'b3', ad: '3. rakam', secenek: RAKAM_RENK, varsayilan: 'siyah' },
+  { id: 'b4', ad: 'Çarpan', secenek: RENKLER, varsayilan: 'kirmizi' },
+  { id: 'b5', ad: 'Tolerans', secenek: TOLERANS_RENK, varsayilan: 'altin' },
+];
+
+const LEDLER = [
+  { ad: 'Kırmızı', vf: '2' },
+  { ad: 'Sarı', vf: '2.1' },
+  { ad: 'Yeşil', vf: '2.2' },
+  { ad: 'Mavi', vf: '3.2' },
+  { ad: 'Beyaz', vf: '3.2' },
+];
+---
+
+<Temel baslik="Araçlar" aciklama="Direnç renk kodu, gerilim bölücü, RC ve RL zaman sabiti, LED direnci hesabı.">
+  <SayfaBasligi
+    baslik="Araçlar"
+    aciklama="Devre kurarken sık yaptığım hesaplar. Değerleri yazdıkça sonuç güncellenir. 4.7k, 2,2µ, 4k7 ya da 100nF gibi yazabilirsin."
+  />
+
+  <div class="kap izgara">
+    <!-- Direnç renk kodu -->
+    <section class="kart" aria-labelledby="renk-baslik">
+      <div class="kart-ust">
+        <h2 id="renk-baslik">Direnç renk kodu</h2>
+        <div class="secici" role="group" aria-label="Bant sayısı">
+          <button type="button" data-bant="4" aria-pressed="true">4 bant</button>
+          <button type="button" data-bant="5" aria-pressed="false">5 bant</button>
+        </div>
+      </div>
+
+      <svg class="direnc" id="direnc" viewBox="0 0 320 80" aria-hidden="true" data-renkler={JSON.stringify(Object.fromEntries(RENKLER.map((r) => [r.id, r.hex])))}>
+        <line x1="0" y1="40" x2="320" y2="40" class="bacak"></line>
+        <rect x="60" y="14" width="200" height="52" rx="22" class="govde"></rect>
+        <rect id="sb1" x="88" y="14" width="14" height="52"></rect>
+        <rect id="sb2" x="116" y="14" width="14" height="52"></rect>
+        <rect id="sb3" x="144" y="14" width="14" height="52"></rect>
+        <rect id="sb4" x="172" y="14" width="14" height="52"></rect>
+        <rect id="sb5" x="224" y="14" width="14" height="52"></rect>
+      </svg>
+
+      <div class="bantlar">
+        {
+          BANTLAR.map((b) => (
+            <label class="bant" data-bant-alan={b.id}>
+              <span>{b.ad}</span>
+              <span class="renkli">
+                <i class="nokta" id={`n${b.id.slice(1)}`} />
+                <select id={b.id}>
+                  {b.secenek.map((r) => (
+                    <option value={r.id} selected={r.id === b.varsayilan}>
+                      {r.ad}
+                    </option>
+                  ))}
+                </select>
+              </span>
+            </label>
+          ))
+        }
+      </div>
+
+      <div class="sonuc">
+        <output id="renk-sonuc" class="buyuk">4,7 kΩ ±%5</output>
+        <span id="renk-aralik" class="kucuk"></span>
+      </div>
+    </section>
+
+    <!-- Gerilim bölücü -->
+    <section class="kart" aria-labelledby="bolucu-baslik">
+      <div class="kart-ust">
+        <h2 id="bolucu-baslik">Gerilim bölücü</h2>
+      </div>
+      <p class="formul">V<sub>çıkış</sub> = V<sub>giriş</sub> · R2 / (R1 + R2)</p>
+      <div class="alanlar">
+        <label>Giriş gerilimi <span class="girdi"><input id="gb-vin" value="12" /><em>V</em></span></label>
+        <label>R1 (üst) <span class="girdi"><input id="gb-r1" value="10k" /><em>Ω</em></span></label>
+        <label>R2 (alt) <span class="girdi"><input id="gb-r2" value="4.7k" /><em>Ω</em></span></label>
+      </div>
+      <dl class="sonuclar">
+        <div><dt>Çıkış gerilimi</dt><dd><output id="gb-vout">—</output></dd></div>
+        <div><dt>Akım</dt><dd><output id="gb-akim">—</output></dd></div>
+        <div><dt>Toplam güç</dt><dd><output id="gb-guc">—</output></dd></div>
+      </dl>
+      <p class="not">Çıkışa yük bağlarsan gerilim düşer. Bu hesap çıkış boştayken geçerli.</p>
+    </section>
+
+    <!-- RC / RL -->
+    <section class="kart" aria-labelledby="zaman-baslik">
+      <div class="kart-ust">
+        <h2 id="zaman-baslik">Zaman sabiti</h2>
+        <div class="secici" role="group" aria-label="Devre türü">
+          <button type="button" data-tur="rc" aria-pressed="true">RC</button>
+          <button type="button" data-tur="rl" aria-pressed="false">RL</button>
+        </div>
+      </div>
+      <p class="formul" id="zs-formul">τ = R · C</p>
+      <div class="alanlar">
+        <label>Direnç <span class="girdi"><input id="zs-r" value="1k" /><em>Ω</em></span></label>
+        <label id="zs-ikinci-etiket"><span id="zs-ikinci-ad">Kondansatör</span>
+          <span class="girdi"><input id="zs-x" value="2.2µ" /><em id="zs-birim">F</em></span></label>
+      </div>
+      <dl class="sonuclar">
+        <div><dt>τ (%63)</dt><dd><output id="zs-tau">—</output></dd></div>
+        <div><dt>5τ (neredeyse tam)</dt><dd><output id="zs-bes">—</output></dd></div>
+        <div><dt>Kesim frekansı</dt><dd><output id="zs-fc">—</output></dd></div>
+      </dl>
+      <p class="not">Bir τ sonra kondansatör gerilimi (RL'de bobin akımı) son değerin %63'üne ulaşır, 5τ sonra %99'una.</p>
+    </section>
+
+    <!-- LED direnci -->
+    <section class="kart" aria-labelledby="led-baslik">
+      <div class="kart-ust">
+        <h2 id="led-baslik">LED direnci</h2>
+      </div>
+      <p class="formul">R = (V<sub>besleme</sub> − V<sub>LED</sub>) / I</p>
+      <div class="alanlar">
+        <label>Besleme <span class="girdi"><input id="led-vs" value="5" /><em>V</em></span></label>
+        <label>LED rengi
+          <select id="led-renk">
+            {LEDLER.map((l) => <option value={l.vf}>{l.ad} (≈{l.vf.replace('.', ',')} V)</option>)}
+          </select>
+        </label>
+        <label>LED gerilimi <span class="girdi"><input id="led-vf" value="2" /><em>V</em></span></label>
+        <label>Akım <span class="girdi"><input id="led-i" value="20m" /><em>A</em></span></label>
+      </div>
+      <dl class="sonuclar">
+        <div><dt>Hesaplanan</dt><dd><output id="led-r">—</output></dd></div>
+        <div><dt>Standart değer (E12)</dt><dd><output id="led-std">—</output></dd></div>
+        <div><dt>Gerçek akım</dt><dd><output id="led-akim">—</output></dd></div>
+        <div><dt>Dirençteki güç</dt><dd><output id="led-guc">—</output><span id="led-oneri" class="alt"></span></dd></div>
+      </dl>
+      <p class="not">Standart değer yukarı yuvarlanır, böylece akım hedefin üstüne çıkmaz. LED gerilimi parçaya göre değişir; kesin değer için datasheet'e bak.</p>
+    </section>
+  </div>
+</Temel>
+
+<script>
+  import { sayiOku, siBicimle, renkKodu, gerilimBolucu, rcZaman, rlZaman, ledDirenci } from '../lib/araclar.ts';
+
+  const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+  const yaz = (id: string, metin: string) => ($(id).textContent = metin);
+  const yuzde = (n: number) => '%' + n.toLocaleString('tr-TR');
+  const GUC_ADI: Record<number, string> = { 0.125: '1/8 W', 0.25: '1/4 W', 0.5: '1/2 W', 1: '1 W', 2: '2 W', 5: '5 W' };
+
+  // Bir giriş kutusunu okur; okunamazsa kutuyu işaretler.
+  function oku(id: string): number {
+    const el = $<HTMLInputElement>(id);
+    const v = sayiOku(el.value);
+    el.setAttribute('aria-invalid', String(v === null));
+    return v ?? NaN;
+  }
+
+  // Ortak: iki seçenekli düğme grubu
+  function secici(attr: string, degisti: (deger: string) => void) {
+    const dugmeler = document.querySelectorAll<HTMLButtonElement>(`[data-${attr}]`);
+    dugmeler.forEach((b) =>
+      b.addEventListener('click', () => {
+        dugmeler.forEach((d) => d.setAttribute('aria-pressed', String(d === b)));
+        degisti(b.dataset[attr]!);
+      }),
+    );
+  }
+
+  // --- Direnç renk kodu ---
+  let bantSayisi = 4;
+  const RENK_HEX: Record<string, string> = JSON.parse($('direnc').dataset.renkler!);
+
+  function renkHesapla() {
+    const ids = bantSayisi === 4 ? ['b1', 'b2', 'b4', 'b5'] : ['b1', 'b2', 'b3', 'b4', 'b5'];
+    for (const n of [1, 2, 3, 4, 5]) {
+      const secim = $<HTMLSelectElement>('b' + n).value;
+      const gorunur = bantSayisi === 5 || n !== 3;
+      $('sb' + n).setAttribute('fill', gorunur ? RENK_HEX[secim] : 'transparent');
+      $('n' + n).style.background = RENK_HEX[secim];
+    }
+    document.querySelector<HTMLElement>('[data-bant-alan="b3"]')!.hidden = bantSayisi === 4;
+    const s = renkKodu(ids.map((id) => $<HTMLSelectElement>(id).value));
+    if (!s) {
+      yaz('renk-sonuc', '—');
+      yaz('renk-aralik', '');
+      return;
+    }
+    yaz('renk-sonuc', `${siBicimle(s.direnc, 'Ω')} ±${yuzde(s.tolerans)}`);
+    const pay = (s.direnc * s.tolerans) / 100;
+    yaz('renk-aralik', `${siBicimle(s.direnc - pay, 'Ω', 4)} ile ${siBicimle(s.direnc + pay, 'Ω', 4)} arası`);
+  }
+  secici('bant', (d) => {
+    bantSayisi = Number(d);
+    renkHesapla();
+  });
+  ['b1', 'b2', 'b3', 'b4', 'b5'].forEach((id) => $(id).addEventListener('change', renkHesapla));
+
+  // --- Gerilim bölücü ---
+  function bolucuHesapla() {
+    const s = gerilimBolucu(oku('gb-vin'), oku('gb-r1'), oku('gb-r2'));
+    yaz('gb-vout', s ? siBicimle(s.vout, 'V') : '—');
+    yaz('gb-akim', s ? siBicimle(s.akim, 'A') : '—');
+    yaz('gb-guc', s ? siBicimle(s.guc, 'W') : '—');
+  }
+  ['gb-vin', 'gb-r1', 'gb-r2'].forEach((id) => $(id).addEventListener('input', bolucuHesapla));
+
+  // --- Zaman sabiti ---
+  let tur = 'rc';
+  const ikinciDeger = { rc: '2.2µ', rl: '10m' };
+  function zamanHesapla() {
+    const r = oku('zs-r');
+    const x = oku('zs-x');
+    const s = tur === 'rc' ? rcZaman(r, x) : rlZaman(r, x);
+    yaz('zs-tau', s ? siBicimle(s.tau, 's') : '—');
+    yaz('zs-bes', s ? siBicimle(s.bes, 's') : '—');
+    yaz('zs-fc', s ? siBicimle(s.fc, 'Hz') : '—');
+  }
+  secici('tur', (d) => {
+    const eski = tur as 'rc' | 'rl';
+    ikinciDeger[eski] = $<HTMLInputElement>('zs-x').value;
+    tur = d;
+    const rc = tur === 'rc';
+    yaz('zs-formul', rc ? 'τ = R · C' : 'τ = L / R');
+    yaz('zs-ikinci-ad', rc ? 'Kondansatör' : 'Bobin');
+    yaz('zs-birim', rc ? 'F' : 'H');
+    $<HTMLInputElement>('zs-x').value = ikinciDeger[tur as 'rc' | 'rl'];
+    zamanHesapla();
+  });
+  ['zs-r', 'zs-x'].forEach((id) => $(id).addEventListener('input', zamanHesapla));
+
+  // --- LED direnci ---
+  function ledHesapla() {
+    const s = ledDirenci(oku('led-vs'), oku('led-vf'), oku('led-i'));
+    yaz('led-r', s ? siBicimle(s.r, 'Ω') : '—');
+    yaz('led-std', s ? siBicimle(s.standart, 'Ω') : '—');
+    yaz('led-akim', s ? siBicimle(s.akim, 'A') : '—');
+    yaz('led-guc', s ? siBicimle(s.guc, 'W') : '—');
+    yaz('led-oneri', s?.onerilenGuc ? `${GUC_ADI[s.onerilenGuc]} direnç yeter` : '');
+  }
+  $<HTMLSelectElement>('led-renk').addEventListener('change', (e) => {
+    $<HTMLInputElement>('led-vf').value = (e.target as HTMLSelectElement).value;
+    ledHesapla();
+  });
+  ['led-vs', 'led-vf', 'led-i'].forEach((id) => $(id).addEventListener('input', ledHesapla));
+
+  // Giriş kutuları: harf yazılabilsin (k, n, µ), otomatik düzeltme olmasın.
+  document.querySelectorAll<HTMLInputElement>('.girdi input').forEach((el) => {
+    el.type = 'text';
+    el.autocomplete = 'off';
+    el.spellcheck = false;
+    el.setAttribute('autocapitalize', 'off');
+  });
+
+  renkHesapla();
+  bolucuHesapla();
+  zamanHesapla();
+  ledHesapla();
+</script>
+
+<style>
+  .izgara {
+    display: grid;
+    gap: var(--s-5);
+    align-items: start;
+  }
+  @media (min-width: 960px) {
+    .izgara {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  .kart {
+    background: var(--yuzey);
+    border: 1px solid var(--kenar);
+    border-radius: var(--radius-l);
+    box-shadow: var(--golge);
+    padding: var(--s-6);
+  }
+  @media (max-width: 640px) {
+    .kart {
+      padding: var(--s-5);
+    }
+  }
+
+  .kart-ust {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--s-3);
+    margin-bottom: var(--s-4);
+  }
+  h2 {
+    font-size: var(--t-lg);
+    margin: 0;
+  }
+
+  .secici {
+    display: flex;
+    gap: var(--s-1);
+    padding: var(--s-1);
+    border: 1px solid var(--kenar);
+    border-radius: var(--radius-pill);
+  }
+  .secici button {
+    border: 0;
+    background: transparent;
+    color: var(--metin-2);
+    font: inherit;
+    font-size: var(--t-sm);
+    font-weight: 540;
+    padding: var(--s-1) var(--s-4);
+    border-radius: var(--radius-pill);
+    cursor: pointer;
+    min-height: 36px;
+  }
+  .secici button[aria-pressed='true'] {
+    background: var(--vurgu-yumusak);
+    color: var(--metin);
+    box-shadow: inset 0 0 0 1px var(--vurgu-cizgi);
+  }
+
+  .formul {
+    color: var(--metin-2);
+    font-size: var(--t-sm);
+    margin: 0 0 var(--s-4);
+  }
+
+  .direnc {
+    display: block;
+    width: min(100%, 360px);
+    margin: var(--s-2) auto var(--s-5);
+  }
+  .direnc .bacak {
+    stroke: var(--kenar-guclu);
+    stroke-width: 4;
+  }
+  .direnc .govde {
+    fill: #dcc39c;
+    stroke: rgba(0, 0, 0, 0.25);
+  }
+  .direnc rect:not(.govde) {
+    transition: fill var(--hizli) var(--ease);
+  }
+
+  .bantlar {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr));
+    gap: var(--s-3);
+  }
+  .bant {
+    display: grid;
+    gap: var(--s-1);
+    font-size: var(--t-sm);
+    color: var(--metin-2);
+  }
+  .bant[hidden] {
+    display: none;
+  }
+  .renkli {
+    position: relative;
+    display: flex;
+    align-items: center;
+  }
+  .nokta {
+    position: absolute;
+    left: var(--s-3);
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    box-shadow: 0 0 0 1px var(--kenar-guclu);
+    pointer-events: none;
+  }
+  .renkli select {
+    padding-left: calc(var(--s-3) + 14px + var(--s-2));
+  }
+
+  select,
+  .girdi {
+    width: 100%;
+    min-height: 44px;
+    border: 1px solid var(--kenar-guclu);
+    border-radius: var(--radius-m);
+    background: var(--yuzey-2);
+    color: var(--metin);
+    font: inherit;
+    font-size: var(--t-md);
+  }
+  select {
+    min-width: 0;
+    padding: 0 var(--s-3);
+    cursor: pointer;
+  }
+
+  .alanlar {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr));
+    gap: var(--s-3);
+  }
+  .alanlar label {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    min-width: 0;
+    gap: var(--s-1);
+    font-size: var(--t-sm);
+    color: var(--metin-2);
+  }
+  .girdi {
+    display: flex;
+    align-items: center;
+    padding-right: var(--s-3);
+  }
+  .girdi:focus-within {
+    border-color: var(--vurgu);
+    box-shadow: 0 0 0 3px var(--vurgu-yumusak);
+  }
+  .girdi input {
+    flex: 1;
+    width: 0;
+    min-width: 0;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    font-variant-numeric: tabular-nums;
+    padding: 0 var(--s-3);
+    min-height: 42px;
+    outline: none;
+  }
+  .girdi:has(input[aria-invalid='true']) {
+    border-color: #d9534f;
+  }
+  .girdi em {
+    font-style: normal;
+    color: var(--metin-2);
+  }
+
+  .sonuc {
+    display: grid;
+    gap: var(--s-1);
+    margin-top: var(--s-5);
+    text-align: center;
+  }
+  .buyuk {
+    font-size: var(--t-xl);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    color: var(--metin);
+  }
+  .kucuk {
+    color: var(--metin-2);
+    font-size: var(--t-sm);
+  }
+
+  .sonuclar {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
+    gap: var(--s-3);
+    margin: var(--s-5) 0 0;
+  }
+  .sonuclar div {
+    padding: var(--s-3) var(--s-4);
+    border-radius: var(--radius-m);
+    background: var(--yuzey-2);
+  }
+  .sonuclar dt {
+    font-size: var(--t-xs);
+    color: var(--metin-2);
+  }
+  .sonuclar dd {
+    margin: var(--s-1) 0 0;
+    font-size: var(--t-md);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .alt {
+    display: block;
+    margin-top: 2px;
+    font-size: var(--t-xs);
+    font-weight: 400;
+    color: var(--metin-2);
+  }
+
+  .not {
+    margin: var(--s-4) 0 0;
+    color: var(--metin-2);
+    font-size: var(--t-xs);
+    line-height: 1.5;
+  }
+</style>

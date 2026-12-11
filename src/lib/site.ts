@@ -5,6 +5,8 @@ export const SITE = {
     "Sakarya'da Elektrik-Elektronik Mühendisliği öğrencisinin laboratuvar defteri: devreler, robotlar, radar denemeleri ve yapay zekâ ile yaptıkları.",
   github: 'https://github.com/refe07',
   repo: 'https://github.com/refe07/refe07.github.io',
+  // CV isteme formunun Formspree adresi (https://formspree.io/f/...). Boşsa /cv sayfasında form görünmez.
+  cvFormu: '',
 };
 
 export const MENU = [
@@ -13,6 +15,7 @@ export const MENU = [
   { ad: 'Yapay zekâ', yol: '/yapay-zeka' },
   { ad: 'Güncellemeler', yol: '/guncellemeler' },
   { ad: 'Kaynaklar', yol: '/kaynaklar' },
+  { ad: 'Araçlar', yol: '/araclar' },
   { ad: 'Çalış', yol: '/calis' },
   { ad: 'Hakkında', yol: '/hakkinda' },
 ];
