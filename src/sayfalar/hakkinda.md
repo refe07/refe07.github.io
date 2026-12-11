@@ -27,7 +27,7 @@ Hepsini hâlâ öğreniyorum:
 
 ### Bana ulaşmak için
 
-2027 yazı için staj arıyorum. [LinkedIn](https://linkedin.com/in/refedamlamaz) ya da [GitHub](https://github.com/refe07) üzerinden yazabilirsin.
+2027 yazı için staj arıyorum. [LinkedIn](https://linkedin.com/in/refedamlamaz) ya da [GitHub](https://github.com/refe07) üzerinden yazabilirsin. CV'mi istersen [buradan e-posta adresini bırak](/cv/), sana göndereyim.
 
 ## Kaynaklar ve telif
 

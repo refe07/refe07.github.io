@@ -1,0 +1,165 @@
+---
+// CV isteme sayfası: ziyaretçi e-postasını bırakır, CV elle gönderilir.
+// Form Formspree'ye gider (SITE.cvFormu). Sitenin sahibinin e-postası sayfada yer almaz.
+import Temel from '../layouts/Temel.astro';
+import SayfaBasligi from '../components/SayfaBasligi.astro';
+import { SITE } from '../lib/site';
+
+const hazir = SITE.cvFormu !== '';
+---
+
+<Temel baslik="CV" aciklama="Özgeçmişimi e-postayla gönderiyorum. Adresini bırak, en kısa sürede göndereyim.">
+  <SayfaBasligi baslik="CV" aciklama="Özgeçmişimi e-postayla gönderiyorum. Adresini bırak, en kısa sürede göndereyim." />
+
+  <div class="kap">
+    <section class="kart">
+      {
+        hazir ? (
+          <form id="cv-form" action={SITE.cvFormu} method="POST">
+            <label>
+              E-posta adresin
+              <input type="email" name="email" required autocomplete="email" placeholder="ornek@sirket.com" />
+            </label>
+            <label>
+              <span>Adın ya da kurumun <span class="istege">(isteğe bağlı)</span></span>
+              <input type="text" name="ad" autocomplete="organization" />
+            </label>
+            <label>
+              <span>Not <span class="istege">(isteğe bağlı)</span></span>
+              <textarea name="not" rows="3" placeholder="Örneğin: staj başvurusu için" />
+            </label>
+            <input type="hidden" name="_subject" value="Siteden CV isteği" />
+            <input type="text" name="_gotcha" class="tuzak" tabindex="-1" autocomplete="off" aria-hidden="true" />
+            <button type="submit" class="dugme dugme--ana" id="cv-gonder">
+              CV'yi iste
+            </button>
+            <p id="cv-durum" class="durum" role="status" />
+          </form>
+        ) : (
+          <p class="durum">Form çok yakında burada olacak.</p>
+        )
+      }
+      <p class="not">
+        Adresini sadece CV'yi göndermek için kullanırım, kimseyle paylaşmam. Form{' '}
+        <a href="https://formspree.io" target="_blank" rel="noopener">Formspree</a> üzerinden çalışır.
+      </p>
+    </section>
+  </div>
+</Temel>
+
+<script>
+  const form = document.getElementById('cv-form') as HTMLFormElement | null;
+  const durum = document.getElementById('cv-durum');
+  const dugme = document.getElementById('cv-gonder') as HTMLButtonElement | null;
+
+  form?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (!durum || !dugme) return;
+    dugme.disabled = true;
+    durum.dataset.tur = '';
+    durum.textContent = 'Gönderiliyor…';
+    try {
+      const yanit = await fetch(form.action, {
+        method: 'POST',
+        body: new FormData(form),
+        headers: { Accept: 'application/json' },
+      });
+      if (yanit.ok) {
+        form.reset();
+        durum.dataset.tur = 'tamam';
+        durum.textContent = 'Teşekkürler! İsteğin bana ulaştı, CV\'yi bu adrese göndereceğim.';
+        return;
+      }
+      durum.dataset.tur = 'hata';
+      durum.textContent =
+        yanit.status === 429
+          ? 'Şu an çok fazla istek var. Birkaç dakika sonra tekrar dener misin?'
+          : 'Gönderilemedi. Adresi kontrol edip tekrar dener misin?';
+    } catch {
+      durum.dataset.tur = 'hata';
+      durum.textContent = 'Bağlantı kurulamadı. İnternetini kontrol edip tekrar dener misin?';
+    } finally {
+      dugme.disabled = false;
+    }
+  });
+</script>
+
+<style>
+  .kart {
+    max-width: 36rem;
+    background: var(--yuzey);
+    border: 1px solid var(--kenar);
+    border-radius: var(--radius-l);
+    box-shadow: var(--golge);
+    padding: var(--s-6);
+  }
+  @media (max-width: 640px) {
+    .kart {
+      padding: var(--s-5);
+    }
+  }
+  form {
+    display: grid;
+    gap: var(--s-4);
+  }
+  label {
+    display: grid;
+    gap: var(--s-1);
+    font-size: var(--t-sm);
+    color: var(--metin-2);
+  }
+  .istege {
+    font-size: var(--t-xs);
+  }
+  input,
+  textarea {
+    width: 100%;
+    min-height: 44px;
+    border: 1px solid var(--kenar-guclu);
+    border-radius: var(--radius-m);
+    background: var(--yuzey-2);
+    color: var(--metin);
+    font: inherit;
+    font-size: var(--t-md);
+    padding: var(--s-2) var(--s-3);
+  }
+  textarea {
+    resize: vertical;
+  }
+  input:focus,
+  textarea:focus {
+    outline: none;
+    border-color: var(--vurgu);
+    box-shadow: 0 0 0 3px var(--vurgu-yumusak);
+  }
+  .tuzak {
+    display: none;
+  }
+  #cv-gonder {
+    justify-self: start;
+  }
+  #cv-gonder:disabled {
+    opacity: 0.6;
+    cursor: progress;
+  }
+  .durum {
+    margin: 0;
+    font-size: var(--t-sm);
+    color: var(--metin-2);
+  }
+  .durum:empty {
+    display: none;
+  }
+  .durum[data-tur='tamam'] {
+    color: var(--metin);
+  }
+  .durum[data-tur='hata'] {
+    color: #d9534f;
+  }
+  .not {
+    margin: var(--s-5) 0 0;
+    color: var(--metin-2);
+    font-size: var(--t-xs);
+    line-height: 1.5;
+  }
+</style>

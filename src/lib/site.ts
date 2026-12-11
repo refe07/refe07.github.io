@@ -6,7 +6,7 @@ export const SITE = {
   github: 'https://github.com/refe07',
   repo: 'https://github.com/refe07/refe07.github.io',
   // CV isteme formunun Formspree adresi (https://formspree.io/f/...). Boşsa /cv sayfasında form görünmez.
-  cvFormu: '',
+  cvFormu: 'https://formspree.io/f/mwlblnld',
 };
 
 export const MENU = [
