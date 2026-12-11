@@ -10,14 +10,4 @@ sira: 6
 etiketler: [RF, radar, sinyal işleme]
 ---
 
-## Fikir
-
-[buraya yaz: neden bu fikir, nerede işe yarar]
-
-## Araştırma notları
-
-[buraya yaz: okuduğun kaynaklar (sadece link olarak), öğrendiklerin]
-
-## Sonraki adım
-
-[buraya yaz]
+Bu proje henüz fikir aşamasında. Araştırmaya başladıkça notlarımı buraya ekleyeceğim.

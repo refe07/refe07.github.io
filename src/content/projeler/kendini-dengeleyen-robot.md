@@ -10,10 +10,6 @@ sira: 3
 etiketler: [robotik, kontrol, ESP32]
 ---
 
-## Fikir
-
-[buraya yaz: projenin amacı, neden başladığın]
-
 ## Parça listesi (1. sürüm, hazır modüllerle)
 
 İlk sürümde her şeyi hazır modüllerle kuruyorum. Böylece önce kontrol tarafına odaklanabilirim.
@@ -45,11 +41,3 @@ etiketler: [robotik, kontrol, ESP32]
 | Vida ve somun seti | 1 | M3 ve M2 | |
 
 Bunlara ek olarak delikli pertinaks, header şeritleri, silikon kablo, makaron ve IMU'yu sabitlemek için çift taraflı köpük bant kullanacağım. Breadboard sadece parçaları tek tek test ederken; titreşimde temassızlık yapıyor.
-
-## Nasıl çalışıyor?
-
-[buraya yaz: kontrol döngüsü (ör. PID), IMU'dan açıyı nasıl hesapladığın, ölçtüğün değerler]
-
-## Şu anki durum
-
-[buraya yaz: neler çalışıyor, neler kaldı]

@@ -21,8 +21,4 @@ TEKNOFEST 2026 İnsansız Kara Aracı yarışmasında araçlar finalde iki koşu
 - **Sistem mimarisi ve kablolama:** Güç dağıtım ağacı, kartlar arası haberleşme ve pin pin bağlantıların belgelenmesi.
 - **İş planı:** Elektrik biriminin görevlerinin sıraya konması ve takip edilmesi.
 
-## Benim görevim
-
-[buraya yaz: takımdaki rolün ve kendi yaptığın işler]
-
 > Bu bir takım projesi. Takımın iç belgelerini ve tasarım ayrıntılarını burada paylaşmıyorum.

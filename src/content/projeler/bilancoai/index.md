@@ -65,7 +65,3 @@ Görüntüler 8 Aralık 2026'da ASELSAN için alındı.
 ## Kullanılanlar
 
 Python, Streamlit, pandas, NumPy, Plotly, yfinance, tefas-crawler.
-
-## Şu anki durum
-
-[buraya yaz: neler çalışıyor, sırada ne var]

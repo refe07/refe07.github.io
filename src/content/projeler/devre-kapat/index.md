@@ -34,5 +34,3 @@ Oyun tek bir HTML dosyası: dışarıdan hiçbir kütüphane kullanmıyor. Yapay
 ## Şu anki durum
 
 Web sürümü bu sitede oynanabilir. Android sürümü test aşamasında.
-
-[buraya yaz: oyunla ilgili planların, geri bildirimler, yeni bölümler]

@@ -55,5 +55,3 @@ Yapay zekâ gözlüğü için bir taşıyıcı kart. Asıl işi, içinde NPU (ya
 2. Modül ölçüleri: sıra aralığı ve pin aralığı kumpasla ölçülecek.
 3. Footprint'ler: USB-C, bobin, JST-SH ve butonlar, alınacak parçaların datasheet'leriyle karşılaştırılacak. PCB 1:1 yazdırılıp parçalar kâğıdın üstüne konarak denenecek.
 4. Pil polaritesi: JST-PH'de standart yok, pil takılmadan önce multimetreyle ölçülecek.
-
-[buraya yaz: yolları çizdikten, kartı sipariş ettikten ya da kurduktan sonraki notların]
