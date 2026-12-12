@@ -1,0 +1,817 @@
+---
+// CV oluşturucu: form + canlı A4 önizleme. PDF, tarayıcının yazdırma penceresiyle alınır.
+// Veriler yalnızca localStorage'da (cv-olustur:v1). Mantık src/lib/cv.ts içinde (testleri: npm test).
+import Temel from '../layouts/Temel.astro';
+import SayfaBasligi from '../components/SayfaBasligi.astro';
+
+// Liste bölümleri: form kabukları burada, alan etiketleri istemci betiğine data-yapi ile gider.
+const LISTELER = [
+  {
+    id: 'egitim',
+    ad: 'Eğitim',
+    ekle: 'Okul ekle',
+    tekil: 'Okul',
+    alanlar: { baslik: 'Okul', alt: 'Bölüm, derece, GNO', tarih: 'Tarih', maddeler: 'Ek bilgiler (her satır bir madde, isteğe bağlı)' },
+  },
+  {
+    id: 'projeler',
+    ad: 'Projeler',
+    ekle: 'Proje ekle',
+    tekil: 'Proje',
+    alanlar: { baslik: 'Proje adı', alt: 'Kullandıkların ya da rolün', tarih: 'Tarih', maddeler: 'Ne yaptın, sonuç ne oldu? (her satır bir madde)' },
+  },
+  {
+    id: 'deneyim',
+    ad: 'Deneyim',
+    ekle: 'Deneyim ekle',
+    tekil: 'Deneyim',
+    alanlar: { baslik: 'Kurum ya da takım', alt: 'Görevin', tarih: 'Tarih', maddeler: 'Neler yaptın? (her satır bir madde)' },
+  },
+  {
+    id: 'beceriler',
+    ad: 'Beceriler',
+    ekle: 'Kategori ekle',
+    tekil: 'Kategori',
+    alanlar: { kategori: 'Kategori (örn. Donanım)', liste: 'Liste (örn. KiCad, LTspice)' },
+  },
+  {
+    id: 'sertifikalar',
+    ad: 'Sertifikalar ve kurslar',
+    ekle: 'Sertifika ekle',
+    tekil: 'Sertifika',
+    alanlar: { baslik: 'Adı', alt: 'Veren kurum', tarih: 'Tarih' },
+  },
+  {
+    id: 'diller',
+    ad: 'Diller',
+    ekle: 'Dil ekle',
+    tekil: 'Dil',
+    alanlar: { dil: 'Dil', seviye: 'Seviye (örn. B2, ana dil)' },
+  },
+];
+
+const KISISEL = [
+  { k: 'ad', ad: 'Ad soyad', ipucu: '', tam: true },
+  { k: 'hedef', ad: 'Unvan ya da hedef', ipucu: 'Örn. EEM 3. sınıf öğrencisi · Gömülü sistemler stajı arıyor', tam: true },
+  { k: 'eposta', ad: 'E-posta', ipucu: '', tam: false },
+  { k: 'telefon', ad: 'Telefon', ipucu: '', tam: false },
+  { k: 'sehir', ad: 'Şehir', ipucu: '', tam: false },
+  { k: 'linkedin', ad: 'LinkedIn', ipucu: 'linkedin.com/in/…', tam: false },
+  { k: 'web', ad: 'GitHub ya da portfolyo', ipucu: 'github.com/…', tam: true },
+];
+---
+
+<Temel baslik="CV oluşturucu" aciklama="Mühendislik öğrencileri için üyeliksiz, Türkçe CV oluşturucu. Veriler sadece tarayıcında kalır.">
+  <SayfaBasligi
+    baslik="CV oluşturucu"
+    aciklama="Mühendislik öğrencileri için sade, tek sütunlu CV. ATS'lerin kolay okuyabileceği biçimde hazırlanır. Üyelik yok; yazdıkların sadece bu tarayıcıda saklanır, hiçbir yere gönderilmez."
+  />
+
+  <div class="kap cv-duzen">
+    <div class="form-kolon">
+      <div class="arac-cubugu">
+        <button type="button" class="dugme" id="ornek">Örnekle doldur</button>
+        <button type="button" class="dugme" id="temizle">Temizle</button>
+        <button type="button" class="dugme" id="yedek-indir">Yedeği indir</button>
+        <button type="button" class="dugme" id="yedek-yukle">Yedekten yükle</button>
+        <input type="file" id="yedek-dosya" accept="application/json,.json" hidden />
+      </div>
+      <p id="durum" class="durum" role="status"></p>
+
+      <form id="cv-form" data-yapi={JSON.stringify(LISTELER.map(({ id, tekil, alanlar }) => ({ id, tekil, alanlar })))} autocomplete="off">
+        <fieldset class="bolum">
+          <legend>Kişisel bilgiler</legend>
+          <div class="alanlar">
+            {
+              KISISEL.map((a) => (
+                <label class:list={{ tam: a.tam }}>
+                  {a.ad}
+                  <input data-alan={`kisisel.${a.k}`} placeholder={a.ipucu} />
+                </label>
+              ))
+            }
+          </div>
+        </fieldset>
+
+        <fieldset class="bolum">
+          <legend>Özet <span class="istege">(isteğe bağlı)</span></legend>
+          <label class="tam">
+            <span class="gizli">Özet</span>
+            <textarea data-alan="ozet" rows="3" placeholder="İki üç cümle: ne üzerinde çalışıyorsun, ne arıyorsun?"></textarea>
+          </label>
+        </fieldset>
+
+        {
+          LISTELER.map((l) => (
+            <fieldset class="bolum">
+              <legend>{l.ad}</legend>
+              <div data-liste={l.id} class="liste" />
+              <button type="button" class="ekle" data-ekle={l.id}>
+                + {l.ekle}
+              </button>
+            </fieldset>
+          ))
+        }
+      </form>
+
+      <details class="ipuclari" open>
+        <summary>İpuçları</summary>
+        <ul>
+          <li>Tek sayfayı geçme. Staj başvurusunda en güncel ve en ilgili işler yeter.</li>
+          <li>Her maddeyi bir fiille başlat ve sonucu yaz: "Uyku moduyla tüketimi 12 mA'den 0,4 mA'e düşürdüm."</li>
+          <li>İlandaki anahtar kelimeleri (KiCad, STM32, PLC…) gerçekten kullandıysan beceriler ve projelerde aynen geçir.</li>
+          <li>Takım projelerinde kendi payını yaz: "Batarya kablolamasını çizdim" gibi.</li>
+          <li>Fotoğraf, doğum tarihi ve adres gerekmez. Şehir yeterli.</li>
+          <li>PDF'i göndermeden önce metni seçip kopyalamayı dene. Kopyalanabiliyorsa ATS de okuyabilir.</li>
+        </ul>
+      </details>
+    </div>
+
+    <div class="onizleme-kolon">
+      <div class="onizleme-ust">
+        <div class="secici" role="group" aria-label="Başlık dili">
+          <button type="button" data-dil="tr" aria-pressed="true">Türkçe</button>
+          <button type="button" data-dil="en" aria-pressed="false">English</button>
+        </div>
+        <button type="button" class="dugme dugme--ana" id="pdf">PDF indir</button>
+      </div>
+      <p class="not">
+        Açılan pencerede hedef olarak "PDF olarak kaydet"i seç ve "Üstbilgi ve altbilgi" seçeneğini kapat.
+      </p>
+      <p id="tasma" class="tasma" hidden>CV bir sayfayı aştı. Kesik çizgiden sonrası ikinci sayfaya geçer.</p>
+      <div class="onizleme-kap" id="kap">
+        <div class="olcekli" id="olcekli">
+          <article id="onizleme" class="sayfa" aria-label="CV önizlemesi"></article>
+          <div class="sayfa-sonu" id="sayfa-sonu" hidden aria-hidden="true"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</Temel>
+
+<script>
+  import { bosCv, ORNEK, cvYukle, maddeler, iletisim, dosyaAdi, BASLIKLAR, kayitDolu, type Cv, type Kayit } from '../lib/cv.ts';
+
+  type Yapi = { id: ListeId; tekil: string; alanlar: Record<string, string> };
+  type ListeId = 'egitim' | 'projeler' | 'deneyim' | 'beceriler' | 'sertifikalar' | 'diller';
+
+  const ANAHTAR = 'cv-olustur:v1';
+  const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+  const form = $<HTMLFormElement>('cv-form');
+  const YAPI: Yapi[] = JSON.parse(form.dataset.yapi!);
+  const onizleme = $('onizleme');
+  const durum = $('durum');
+
+  let cv: Cv = yukle();
+
+  function yukle(): Cv {
+    try {
+      const ham = localStorage.getItem(ANAHTAR);
+      return ham ? cvYukle(JSON.parse(ham)) : bosCv();
+    } catch {
+      return bosCv();
+    }
+  }
+  function kaydet() {
+    try {
+      localStorage.setItem(ANAHTAR, JSON.stringify(cv));
+    } catch {
+      /* gizli sekme ya da dolu depolama: sessizce geç */
+    }
+  }
+  function bildir(m: string) {
+    durum.textContent = m;
+  }
+
+  // ---------- Form ----------
+  function el<K extends keyof HTMLElementTagNameMap>(etiket: K, sinif?: string, metin?: string) {
+    const e = document.createElement(etiket);
+    if (sinif) e.className = sinif;
+    if (metin !== undefined) e.textContent = metin;
+    return e;
+  }
+
+  function listeyiKur(y: Yapi) {
+    const kap = form.querySelector<HTMLElement>(`[data-liste="${y.id}"]`)!;
+    const ogeler = cv[y.id] as Record<string, string>[];
+    kap.replaceChildren(
+      ...ogeler.map((oge, i) => {
+        const fs = el('fieldset', 'kayit');
+        fs.dataset.i = String(i);
+        const ust = el('div', 'kayit-ust');
+        ust.append(el('span', '', `${y.tekil} ${i + 1}`));
+        const sil = el('button', 'sil', 'Sil');
+        sil.type = 'button';
+        sil.setAttribute('aria-label', `${y.tekil} ${i + 1} sil`);
+        ust.append(sil);
+        fs.append(ust);
+        const alanlar = el('div', 'alanlar');
+        for (const [k, etiket] of Object.entries(y.alanlar)) {
+          const lab = el('label', k === 'maddeler' ? 'tam' : '');
+          lab.append(etiket);
+          const giris = k === 'maddeler' ? el('textarea') : el('input');
+          if (giris instanceof HTMLTextAreaElement) giris.rows = 3;
+          giris.dataset.k = k;
+          giris.value = oge[k] ?? '';
+          lab.append(giris);
+          alanlar.append(lab);
+        }
+        fs.append(alanlar);
+        return fs;
+      }),
+    );
+  }
+
+  function formuKur() {
+    form.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>('[data-alan]').forEach((g) => {
+      const [a, b] = g.dataset.alan!.split('.');
+      g.value = b ? (cv as any)[a][b] : (cv as any)[a];
+    });
+    YAPI.forEach(listeyiKur);
+    document.querySelectorAll<HTMLButtonElement>('[data-dil]').forEach((d) => d.setAttribute('aria-pressed', String(d.dataset.dil === cv.dil)));
+  }
+
+  form.addEventListener('input', (e) => {
+    const g = e.target as HTMLInputElement | HTMLTextAreaElement;
+    if (g.dataset.alan) {
+      const [a, b] = g.dataset.alan.split('.');
+      if (b) (cv as any)[a][b] = g.value;
+      else (cv as any)[a] = g.value;
+    } else if (g.dataset.k) {
+      const liste = g.closest<HTMLElement>('[data-liste]')!.dataset.liste as ListeId;
+      const i = Number(g.closest<HTMLElement>('.kayit')!.dataset.i);
+      (cv[liste][i] as Record<string, string>)[g.dataset.k] = g.value;
+    }
+    degisti();
+  });
+
+  form.addEventListener('click', (e) => {
+    const hedef = e.target as HTMLElement;
+    const ekle = hedef.closest<HTMLElement>('[data-ekle]');
+    if (ekle) {
+      const y = YAPI.find((x) => x.id === ekle.dataset.ekle)!;
+      (cv[y.id] as Record<string, string>[]).push(Object.fromEntries(Object.keys(bosOge(y.id)).map((k) => [k, ''])));
+      listeyiKur(y);
+      form.querySelector<HTMLElement>(`[data-liste="${y.id}"] .kayit:last-child [data-k]`)?.focus();
+      degisti();
+      return;
+    }
+    const sil = hedef.closest<HTMLElement>('.sil');
+    if (sil) {
+      const id = sil.closest<HTMLElement>('[data-liste]')!.dataset.liste as ListeId;
+      cv[id].splice(Number(sil.closest<HTMLElement>('.kayit')!.dataset.i), 1);
+      listeyiKur(YAPI.find((x) => x.id === id)!);
+      degisti();
+    }
+  });
+
+  function bosOge(id: ListeId): Record<string, string> {
+    if (id === 'beceriler') return { kategori: '', liste: '' };
+    if (id === 'diller') return { dil: '', seviye: '' };
+    return { baslik: '', alt: '', tarih: '', maddeler: '' };
+  }
+
+  // ---------- Önizleme ----------
+  function bolum(baslik: string, ...icerik: HTMLElement[]) {
+    const s = el('section', 'cv-bolum');
+    s.append(el('h2', '', baslik), ...icerik);
+    return s;
+  }
+
+  function kayitCiz(k: Kayit) {
+    const d = el('div', 'cv-kayit');
+    const satir = el('div', 'cv-satir');
+    satir.append(el('span', 'cv-baslik', k.baslik.trim()));
+    if (k.tarih.trim()) satir.append(el('span', 'cv-tarih', k.tarih.trim()));
+    d.append(satir);
+    if (k.alt.trim()) d.append(el('p', 'cv-alt', k.alt.trim()));
+    const m = maddeler(k.maddeler);
+    if (m.length) {
+      const ul = el('ul');
+      ul.append(...m.map((x) => el('li', '', x)));
+      d.append(ul);
+    }
+    return d;
+  }
+
+  function ciz() {
+    const B = BASLIKLAR[cv.dil];
+    const k = cv.kisisel;
+    const parcalar: HTMLElement[] = [];
+
+    const bas = el('header', 'cv-bas');
+    bas.append(el('h1', k.ad.trim() ? 'cv-ad' : 'cv-ad bos', k.ad.trim() || 'Adın Soyadın'));
+    if (k.hedef.trim()) bas.append(el('p', 'cv-hedef', k.hedef.trim()));
+    const il = iletisim(k);
+    if (il.length) bas.append(el('p', 'cv-iletisim', il.join('  ·  ')));
+    parcalar.push(bas);
+
+    if (cv.ozet.trim()) parcalar.push(bolum(B.ozet, el('p', 'cv-ozet', cv.ozet.trim())));
+    for (const id of ['egitim', 'projeler', 'deneyim'] as const) {
+      const dolu = cv[id].filter(kayitDolu);
+      if (dolu.length) parcalar.push(bolum(B[id], ...dolu.map(kayitCiz)));
+    }
+    const bec = cv.beceriler.filter((b) => b.kategori.trim() || b.liste.trim());
+    if (bec.length) {
+      parcalar.push(
+        bolum(
+          B.beceriler,
+          ...bec.map((b) => {
+            const p = el('p', 'cv-beceri');
+            if (b.kategori.trim()) p.append(el('strong', '', `${b.kategori.trim()}: `));
+            p.append(b.liste.trim());
+            return p;
+          }),
+        ),
+      );
+    }
+    const ser = cv.sertifikalar.filter(kayitDolu);
+    if (ser.length) parcalar.push(bolum(B.sertifikalar, ...ser.map(kayitCiz)));
+    const dil = cv.diller.filter((d) => d.dil.trim());
+    if (dil.length) {
+      const metin = dil.map((d) => (d.seviye.trim() ? `${d.dil.trim()} (${d.seviye.trim()})` : d.dil.trim())).join('  ·  ');
+      parcalar.push(bolum(B.diller, el('p', '', metin)));
+    }
+
+    onizleme.lang = cv.dil;
+    onizleme.replaceChildren(...parcalar);
+    olcekle();
+  }
+
+  // Önizleme gerçek A4 boyutunda çizilir, ekrana sığsın diye küçültülür.
+  const MM = 96 / 25.4;
+  function olcekle() {
+    const kap = $('kap');
+    const olcekli = $('olcekli');
+    const s = Math.min(1, kap.clientWidth / onizleme.offsetWidth);
+    olcekli.style.transform = `scale(${s})`;
+    kap.style.height = `${onizleme.offsetHeight * s}px`;
+    const tasti = onizleme.scrollHeight > 297 * MM + 1;
+    $('tasma').hidden = !tasti;
+    $('sayfa-sonu').hidden = !tasti;
+  }
+  new ResizeObserver(olcekle).observe($('kap'));
+
+  function degisti() {
+    kaydet();
+    ciz();
+  }
+
+  // ---------- Düğmeler ----------
+  document.querySelectorAll<HTMLButtonElement>('[data-dil]').forEach((d) =>
+    d.addEventListener('click', () => {
+      cv.dil = d.dataset.dil === 'en' ? 'en' : 'tr';
+      formuKur();
+      degisti();
+    }),
+  );
+
+  $('ornek').addEventListener('click', () => {
+    cv = cvYukle(ORNEK);
+    formuKur();
+    degisti();
+    bildir('Örnek bilgiler yüklendi. Kendi bilgilerinle değiştirebilirsin.');
+  });
+
+  const temizle = $<HTMLButtonElement>('temizle');
+  let onayZamani = 0;
+  temizle.addEventListener('click', () => {
+    if (!temizle.dataset.onay) {
+      temizle.dataset.onay = '1';
+      temizle.textContent = 'Emin misin? Tekrar bas';
+      clearTimeout(onayZamani);
+      onayZamani = window.setTimeout(() => {
+        delete temizle.dataset.onay;
+        temizle.textContent = 'Temizle';
+      }, 4000);
+      return;
+    }
+    clearTimeout(onayZamani);
+    delete temizle.dataset.onay;
+    temizle.textContent = 'Temizle';
+    cv = bosCv();
+    formuKur();
+    degisti();
+    bildir('Form temizlendi.');
+  });
+
+  $('yedek-indir').addEventListener('click', () => {
+    const blob = new Blob([JSON.stringify(cv, null, 2)], { type: 'application/json' });
+    const a = el('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `${dosyaAdi(cv.kisisel.ad)}_yedek.json`;
+    document.body.append(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    bildir('Yedek indirildi. Başka bir bilgisayarda "Yedekten yükle" ile açabilirsin.');
+  });
+
+  const dosya = $<HTMLInputElement>('yedek-dosya');
+  $('yedek-yukle').addEventListener('click', () => dosya.click());
+  dosya.addEventListener('change', async () => {
+    const f = dosya.files?.[0];
+    dosya.value = '';
+    if (!f) return;
+    try {
+      cv = cvYukle(JSON.parse(await f.text()));
+    } catch {
+      bildir('Dosya okunamadı. CV oluşturucunun indirdiği yedek dosyasını seçtiğinden emin ol.');
+      return;
+    }
+    formuKur();
+    degisti();
+    bildir('Yedek yüklendi.');
+  });
+
+  $('pdf').addEventListener('click', () => {
+    const eski = document.title;
+    document.title = dosyaAdi(cv.kisisel.ad); // tarayıcı PDF dosya adını başlıktan alır
+    window.print();
+    document.title = eski;
+  });
+
+  formuKur();
+  ciz();
+</script>
+
+<style>
+  .cv-duzen {
+    display: grid;
+    gap: var(--s-6);
+    align-items: start;
+  }
+  @media (min-width: 1100px) {
+    .cv-duzen {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    }
+    .onizleme-kolon {
+      position: sticky;
+      top: 88px;
+      max-height: calc(100vh - 104px);
+      overflow: auto;
+      padding-bottom: var(--s-4);
+    }
+  }
+
+  .gizli {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .arac-cubugu {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s-2);
+  }
+  .arac-cubugu .dugme {
+    min-height: 40px;
+    padding: 0 var(--s-4);
+  }
+  .durum {
+    min-height: 1.4em;
+    margin: var(--s-2) 0 var(--s-3);
+    font-size: var(--t-sm);
+    color: var(--metin-2);
+  }
+
+  form {
+    display: grid;
+    gap: var(--s-4);
+  }
+  .bolum {
+    margin: 0;
+    padding: var(--s-5);
+    border: 1px solid var(--kenar);
+    border-radius: var(--radius-l);
+    background: var(--yuzey);
+    min-width: 0;
+  }
+  legend {
+    padding: 0 var(--s-2);
+    margin-left: calc(-1 * var(--s-2));
+    font-weight: 600;
+    color: var(--metin);
+  }
+  .istege {
+    font-weight: 400;
+    font-size: var(--t-xs);
+    color: var(--metin-2);
+  }
+
+  form :global(.alanlar) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--s-3);
+  }
+  @media (max-width: 520px) {
+    form :global(.alanlar) {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+  form :global(label) {
+    display: grid;
+    gap: var(--s-1);
+    font-size: var(--t-sm);
+    color: var(--metin-2);
+    min-width: 0;
+  }
+  form :global(label.tam) {
+    grid-column: 1 / -1;
+  }
+  form :global(input),
+  form :global(textarea) {
+    width: 100%;
+    min-height: 42px;
+    border: 1px solid var(--kenar-guclu);
+    border-radius: var(--radius-m);
+    background: var(--yuzey-2);
+    color: var(--metin);
+    font: inherit;
+    font-size: var(--t-md);
+    padding: var(--s-2) var(--s-3);
+  }
+  form :global(textarea) {
+    resize: vertical;
+    line-height: 1.45;
+  }
+  form :global(input:focus),
+  form :global(textarea:focus) {
+    outline: none;
+    border-color: var(--vurgu);
+    box-shadow: 0 0 0 3px var(--vurgu-yumusak);
+  }
+
+  .liste {
+    display: grid;
+    gap: var(--s-3);
+  }
+  .liste:not(:empty) {
+    margin-bottom: var(--s-3);
+  }
+  .liste :global(.kayit) {
+    margin: 0;
+    padding: var(--s-4);
+    border: 1px solid var(--kenar);
+    border-radius: var(--radius-m);
+    min-width: 0;
+  }
+  .liste :global(.kayit-ust) {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: var(--s-3);
+    font-size: var(--t-sm);
+    font-weight: 600;
+  }
+  .liste :global(.sil),
+  .ekle {
+    border: 0;
+    background: transparent;
+    font: inherit;
+    font-size: var(--t-sm);
+    cursor: pointer;
+    border-radius: var(--radius-pill);
+    padding: var(--s-1) var(--s-3);
+    min-height: 34px;
+  }
+  .liste :global(.sil) {
+    color: var(--metin-2);
+  }
+  .liste :global(.sil:hover) {
+    color: #d9534f;
+  }
+  .ekle {
+    color: var(--vurgu);
+    font-weight: 560;
+    padding-left: 0;
+  }
+
+  .ipuclari {
+    margin-top: var(--s-5);
+    padding: var(--s-4) var(--s-5);
+    border-radius: var(--radius-l);
+    background: var(--yuzey-2);
+    font-size: var(--t-sm);
+    color: var(--metin-2);
+  }
+  .ipuclari summary {
+    cursor: pointer;
+    font-weight: 600;
+    color: var(--metin);
+  }
+  .ipuclari ul {
+    margin: var(--s-3) 0 0;
+    padding-left: 1.2em;
+    display: grid;
+    gap: var(--s-2);
+  }
+
+  .onizleme-ust {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: var(--s-3);
+  }
+  .secici {
+    display: flex;
+    gap: var(--s-1);
+    padding: var(--s-1);
+    border: 1px solid var(--kenar);
+    border-radius: var(--radius-pill);
+  }
+  .secici button {
+    border: 0;
+    background: transparent;
+    color: var(--metin-2);
+    font: inherit;
+    font-size: var(--t-sm);
+    font-weight: 540;
+    padding: var(--s-1) var(--s-4);
+    border-radius: var(--radius-pill);
+    cursor: pointer;
+    min-height: 36px;
+  }
+  .secici button[aria-pressed='true'] {
+    background: var(--vurgu-yumusak);
+    color: var(--metin);
+    box-shadow: inset 0 0 0 1px var(--vurgu-cizgi);
+  }
+  .not {
+    margin: var(--s-2) 0 var(--s-3);
+    font-size: var(--t-xs);
+    color: var(--metin-2);
+  }
+  .tasma {
+    margin: 0 0 var(--s-3);
+    padding: var(--s-2) var(--s-3);
+    border-radius: var(--radius-m);
+    background: rgba(217, 83, 79, 0.12);
+    color: var(--metin);
+    font-size: var(--t-sm);
+  }
+
+  .onizleme-kap {
+    position: relative;
+    overflow: hidden;
+    border-radius: 6px;
+    box-shadow: var(--golge), 0 0 0 1px var(--kenar);
+  }
+  .olcekli {
+    position: absolute;
+    top: 0;
+    left: 0;
+    transform-origin: top left;
+  }
+  .sayfa-sonu {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 282mm;
+    border-top: 2px dashed #d9534f;
+  }
+
+  /* CV şablonu: tek sütun, standart başlıklar, tablo ve ikon yok. */
+  .sayfa {
+    box-sizing: border-box;
+    width: 210mm;
+    min-height: 297mm;
+    padding: 15mm;
+    background: #fff;
+    color: #1d1d1f;
+    font-family: 'Inter Variable', Arial, Helvetica, sans-serif;
+    font-size: 10pt;
+    line-height: 1.4;
+  }
+  .sayfa :global(.cv-bas) {
+    margin-bottom: 4mm;
+  }
+  .sayfa :global(.cv-ad) {
+    margin: 0;
+    font-family: inherit;
+    font-size: 20pt;
+    font-weight: 650;
+    letter-spacing: -0.01em;
+    line-height: 1.15;
+    color: #1d1d1f;
+  }
+  .sayfa :global(.cv-ad.bos) {
+    color: #b0b0b5;
+  }
+  .sayfa :global(.cv-hedef) {
+    margin: 1.5mm 0 0;
+    font-size: 11pt;
+    color: #3a3a3c;
+  }
+  .sayfa :global(.cv-iletisim) {
+    margin: 1.5mm 0 0;
+    font-size: 9.5pt;
+    color: #3a3a3c;
+  }
+  .sayfa :global(.cv-bolum) {
+    margin-top: 4.5mm;
+  }
+  .sayfa :global(h2) {
+    margin: 0 0 2mm;
+    padding-bottom: 1mm;
+    border-bottom: 0.6pt solid #c7c7cc;
+    font-family: inherit;
+    font-size: 11pt;
+    font-weight: 650;
+    letter-spacing: 0;
+    color: #1d1d1f;
+  }
+  .sayfa :global(.cv-kayit + .cv-kayit) {
+    margin-top: 2.5mm;
+  }
+  .sayfa :global(.cv-satir) {
+    display: flex;
+    justify-content: space-between;
+    gap: 4mm;
+  }
+  .sayfa :global(.cv-baslik) {
+    font-weight: 600;
+  }
+  .sayfa :global(.cv-tarih) {
+    flex-shrink: 0;
+    color: #3a3a3c;
+  }
+  .sayfa :global(.cv-alt) {
+    margin: 0.5mm 0 0;
+    color: #3a3a3c;
+  }
+  .sayfa :global(ul) {
+    margin: 1mm 0 0;
+    padding-left: 4.5mm;
+  }
+  .sayfa :global(li + li) {
+    margin-top: 0.5mm;
+  }
+  .sayfa :global(p) {
+    margin: 0;
+  }
+  .sayfa :global(.cv-beceri + .cv-beceri) {
+    margin-top: 1mm;
+  }
+
+  @page {
+    size: A4;
+    margin: 15mm;
+  }
+  @media print {
+    :global(body > :not(main)),
+    :global(main > :not(.cv-duzen)),
+    .form-kolon,
+    .onizleme-ust,
+    .not,
+    .tasma,
+    .sayfa-sonu {
+      display: none !important;
+    }
+    :global(body),
+    :global(main) {
+      background: #fff !important;
+      margin: 0 !important;
+      padding: 0 !important;
+    }
+    .cv-duzen {
+      display: block;
+      max-width: none;
+      padding: 0;
+      margin: 0;
+    }
+    .onizleme-kolon {
+      position: static;
+      max-height: none;
+      overflow: visible;
+      padding: 0;
+    }
+    .onizleme-kap {
+      height: auto !important;
+      overflow: visible;
+      box-shadow: none;
+      border-radius: 0;
+    }
+    .olcekli {
+      position: static;
+      transform: none !important;
+    }
+    .sayfa {
+      width: auto;
+      min-height: 0;
+      padding: 0;
+    }
+    .sayfa :global(.cv-kayit),
+    .sayfa :global(.cv-bas) {
+      break-inside: avoid;
+    }
+    .sayfa :global(h2) {
+      break-after: avoid;
+    }
+  }
+</style>

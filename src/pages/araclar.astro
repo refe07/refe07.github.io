@@ -47,6 +47,16 @@ const LEDLER = [
     aciklama="Devre kurarken sık yaptığım hesaplar. Değerleri yazdıkça sonuç güncellenir. 4.7k, 2,2µ, 4k7 ya da 100nF gibi yazabilirsin."
   />
 
+  <div class="kap">
+    <a class="one-cikan" href="/cv-olustur/">
+      <span>
+        <strong>CV oluşturucu</strong>
+        <span class="one-cikan-alt">Mühendislik öğrencileri için sade, tek sayfalık CV. Üyelik yok, veriler tarayıcında kalır.</span>
+      </span>
+      <span class="ok" aria-hidden="true">→</span>
+    </a>
+  </div>
+
   <div class="kap izgara">
     <!-- Direnç renk kodu -->
     <section class="kart" aria-labelledby="renk-baslik">
@@ -282,6 +292,42 @@ const LEDLER = [
 </script>
 
 <style>
+  .one-cikan {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--s-4);
+    margin-bottom: var(--s-5);
+    padding: var(--s-5) var(--s-6);
+    border: 1px solid var(--vurgu-cizgi);
+    border-radius: var(--radius-l);
+    background: var(--vurgu-yumusak);
+    color: var(--metin);
+    text-decoration: none;
+    transition: border-color var(--hizli) var(--ease);
+  }
+  .one-cikan:hover {
+    border-color: var(--vurgu);
+  }
+  .one-cikan strong {
+    display: block;
+    font-size: var(--t-lg);
+  }
+  .one-cikan-alt {
+    display: block;
+    margin-top: var(--s-1);
+    color: var(--metin-2);
+    font-size: var(--t-sm);
+  }
+  .one-cikan .ok {
+    font-size: var(--t-xl);
+    color: var(--vurgu);
+    transition: transform var(--hizli) var(--ease);
+  }
+  .one-cikan:hover .ok {
+    transform: translateX(4px);
+  }
+
   .izgara {
     display: grid;
     gap: var(--s-5);
