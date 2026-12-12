@@ -48,7 +48,7 @@ export const ORNEK: Cv = {
   dil: 'tr',
   kisisel: {
     ad: 'Deniz Arslan',
-    hedef: 'Elektrik-Elektronik Mühendisliği 3. sınıf öğrencisi · Gömülü sistemler stajı arıyor',
+    hedef: 'Elektrik-Elektronik Mühendisliği Öğrencisi | Gömülü Sistemler ve PCB Tasarımı',
     eposta: 'deniz.arslan@example.com',
     telefon: '0555 000 00 00',
     sehir: 'Sakarya',
@@ -60,9 +60,9 @@ export const ORNEK: Cv = {
   egitim: [
     {
       baslik: 'Örnek Üniversitesi',
-      alt: 'Elektrik-Elektronik Mühendisliği, lisans · GNO 3,10 / 4,00',
-      tarih: 'Eyl 2023 – Haz 2027',
-      maddeler: '',
+      alt: 'Elektrik-Elektronik Mühendisliği (Lisans, 3. sınıf)',
+      tarih: '2023 – 2027 (beklenen)',
+      maddeler: 'GNO: 3,10 / 4,00\nİlgili dersler: Devre Analizi, Elektronik, Mikroişlemciler, Sinyaller ve Sistemler',
     },
   ],
   projeler: [
@@ -75,7 +75,7 @@ export const ORNEK: Cv = {
     },
     {
       baslik: 'Çizgi izleyen robot',
-      alt: 'Arduino, PID, takım projesi (3 kişi)',
+      alt: 'Arduino, PID, 3 kişilik takım',
       tarih: '2024',
       maddeler: 'Motor sürücü ve sensör kartını tasarladım\nPID katsayılarını deneyerek ayarladım, tur süresi %18 kısaldı',
     },
@@ -83,8 +83,8 @@ export const ORNEK: Cv = {
   deneyim: [
     {
       baslik: 'Örnek Elektrikli Araç Takımı',
-      alt: 'Elektrik birimi üyesi',
-      tarih: 'Eki 2024 – Devam',
+      alt: 'Elektrik Birimi Üyesi',
+      tarih: 'Eki 2024 – Devam ediyor',
       maddeler: 'Batarya kutusunun kablolama şemasını çizdim\nBMS testlerinde ölçüm ve raporlamaya katıldım',
     },
   ],
@@ -138,8 +138,18 @@ export function maddeler(m: string): string[] {
     .filter(Boolean);
 }
 
-export function iletisim(k: Kisisel): string[] {
-  return [k.eposta, k.telefon, k.sehir, k.linkedin, k.web].map((s) => s.trim()).filter(Boolean);
+// İletişim iki satır: şehir | telefon | e-posta, sonra bağlantılar. Boş satır atlanır.
+export function iletisim(k: Kisisel): string[][] {
+  const temiz = (xs: string[]) => xs.map((s) => s.trim()).filter(Boolean);
+  return [temiz([k.sehir, k.telefon, k.eposta]), temiz([k.linkedin, k.web])].filter((s) => s.length);
+}
+
+// Kaydın kalın satırı: "Kurum, Görev" ya da projelerde "Proje (araçlar)".
+export function kayitBasligi(k: Kayit, bicim: 'virgul' | 'parantez'): string {
+  const b = k.baslik.trim();
+  const a = k.alt.trim();
+  if (!b || !a) return b || a;
+  return bicim === 'parantez' ? `${b} (${a})` : `${b}, ${a}`;
 }
 
 const TR_ASCII: Record<string, string> = { ç: 'c', Ç: 'C', ğ: 'g', Ğ: 'G', ı: 'i', İ: 'I', ö: 'o', Ö: 'O', ş: 's', Ş: 'S', ü: 'u', Ü: 'U' };

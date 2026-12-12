@@ -52,7 +52,7 @@ const LISTELER = [
 
 const KISISEL = [
   { k: 'ad', ad: 'Ad soyad', ipucu: '', tam: true },
-  { k: 'hedef', ad: 'Unvan ya da hedef', ipucu: 'Örn. EEM 3. sınıf öğrencisi · Gömülü sistemler stajı arıyor', tam: true },
+  { k: 'hedef', ad: 'Unvan ya da hedef', ipucu: 'Örn. Elektrik-Elektronik Mühendisliği Öğrencisi | Gömülü Sistemler', tam: true },
   { k: 'eposta', ad: 'E-posta', ipucu: '', tam: false },
   { k: 'telefon', ad: 'Telefon', ipucu: '', tam: false },
   { k: 'sehir', ad: 'Şehir', ipucu: '', tam: false },
@@ -150,7 +150,7 @@ const KISISEL = [
 </Temel>
 
 <script>
-  import { bosCv, ORNEK, cvYukle, yedekMi, maddeler, iletisim, dosyaAdi, BASLIKLAR, kayitDolu, type Cv, type Kayit } from '../lib/cv.ts';
+  import { bosCv, ORNEK, cvYukle, yedekMi, maddeler, iletisim, kayitBasligi, dosyaAdi, BASLIKLAR, kayitDolu, type Cv, type Kayit } from '../lib/cv.ts';
 
   type Yapi = { id: ListeId; tekil: string; alanlar: Record<string, string> };
   type ListeId = 'egitim' | 'projeler' | 'deneyim' | 'beceriler' | 'sertifikalar' | 'diller';
@@ -278,13 +278,12 @@ const KISISEL = [
     return s;
   }
 
-  function kayitCiz(k: Kayit) {
+  function kayitCiz(k: Kayit, bicim: 'virgul' | 'parantez' = 'virgul') {
     const d = el('div', 'cv-kayit');
     const satir = el('div', 'cv-satir');
-    satir.append(el('span', 'cv-baslik', k.baslik.trim()));
+    satir.append(el('span', 'cv-baslik', kayitBasligi(k, bicim)));
     if (k.tarih.trim()) satir.append(el('span', 'cv-tarih', k.tarih.trim()));
     d.append(satir);
-    if (k.alt.trim()) d.append(el('p', 'cv-alt', k.alt.trim()));
     const m = maddeler(k.maddeler);
     if (m.length) {
       const ul = el('ul');
@@ -300,16 +299,17 @@ const KISISEL = [
     const parcalar: HTMLElement[] = [];
 
     const bas = el('header', 'cv-bas');
-    bas.append(el('h1', k.ad.trim() ? 'cv-ad' : 'cv-ad bos', k.ad.trim() || 'Adın Soyadın'));
+    const ad = el('h1', k.ad.trim() ? 'cv-ad' : 'cv-ad bos', k.ad.trim() || 'Adın Soyadın');
+    ad.lang = 'tr'; // büyük harfe çevirirken i -> İ olsun
+    bas.append(ad);
     if (k.hedef.trim()) bas.append(el('p', 'cv-hedef', k.hedef.trim()));
-    const il = iletisim(k);
-    if (il.length) bas.append(el('p', 'cv-iletisim', il.join('  ·  ')));
+    for (const satir of iletisim(k)) bas.append(el('p', 'cv-iletisim', satir.join(' | ')));
     parcalar.push(bas);
 
     if (cv.ozet.trim()) parcalar.push(bolum(B.ozet, el('p', 'cv-ozet', cv.ozet.trim())));
     for (const id of ['egitim', 'projeler', 'deneyim'] as const) {
       const dolu = cv[id].filter(kayitDolu);
-      if (dolu.length) parcalar.push(bolum(B[id], ...dolu.map(kayitCiz)));
+      if (dolu.length) parcalar.push(bolum(B[id], ...dolu.map((x) => kayitCiz(x, id === 'projeler' ? 'parantez' : 'virgul'))));
     }
     const bec = cv.beceriler.filter((b) => b.kategori.trim() || b.liste.trim());
     if (bec.length) {
@@ -326,10 +326,10 @@ const KISISEL = [
       );
     }
     const ser = cv.sertifikalar.filter(kayitDolu);
-    if (ser.length) parcalar.push(bolum(B.sertifikalar, ...ser.map(kayitCiz)));
+    if (ser.length) parcalar.push(bolum(B.sertifikalar, ...ser.map((x) => kayitCiz(x))));
     const dil = cv.diller.filter((d) => d.dil.trim());
     if (dil.length) {
-      const metin = dil.map((d) => (d.seviye.trim() ? `${d.dil.trim()} (${d.seviye.trim()})` : d.dil.trim())).join('  ·  ');
+      const metin = dil.map((d) => (d.seviye.trim() ? `${d.dil.trim()} (${d.seviye.trim()})` : d.dil.trim())).join(', ');
       parcalar.push(bolum(B.diller, el('p', '', metin)));
     }
 
@@ -684,58 +684,60 @@ const KISISEL = [
     border-top: 2px dashed #d9534f;
   }
 
-  /* CV şablonu: tek sütun, standart başlıklar, tablo ve ikon yok. */
+  /* CV şablonu: klasik tek sütun. Ortalanmış büyük harf ad, siyah çizgili büyük harf başlıklar, tablo ve ikon yok. */
   .sayfa {
     box-sizing: border-box;
     width: 210mm;
     min-height: 297mm;
     padding: 15mm;
     background: #fff;
-    color: #1d1d1f;
-    font-family: 'Inter Variable', Arial, Helvetica, sans-serif;
-    font-size: 10pt;
-    line-height: 1.4;
+    color: #000;
+    font-family: Calibri, Carlito, 'Segoe UI', Arial, Helvetica, sans-serif;
+    font-size: 10.5pt;
+    line-height: 1.3;
+    /* "fi" gibi bitişik harfler PDF'e tek karakter (ﬁ) olarak geçer, bazı ATS'ler okuyamaz. */
+    font-variant-ligatures: none;
+    font-feature-settings: 'liga' 0, 'clig' 0;
   }
   .sayfa :global(.cv-bas) {
-    margin-bottom: 4mm;
+    text-align: center;
+    margin-bottom: 3mm;
   }
   .sayfa :global(.cv-ad) {
     margin: 0;
     font-family: inherit;
-    font-size: 20pt;
-    font-weight: 650;
-    letter-spacing: -0.01em;
+    font-size: 17pt;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.02em;
     line-height: 1.15;
-    color: #1d1d1f;
+    color: #000;
   }
   .sayfa :global(.cv-ad.bos) {
     color: #b0b0b5;
   }
   .sayfa :global(.cv-hedef) {
-    margin: 1.5mm 0 0;
-    font-size: 11pt;
-    color: #3a3a3c;
+    margin: 1mm 0 0;
   }
   .sayfa :global(.cv-iletisim) {
-    margin: 1.5mm 0 0;
-    font-size: 9.5pt;
-    color: #3a3a3c;
+    margin: 0.3mm 0 0;
   }
   .sayfa :global(.cv-bolum) {
-    margin-top: 4.5mm;
+    margin-top: 3.5mm;
   }
   .sayfa :global(h2) {
-    margin: 0 0 2mm;
-    padding-bottom: 1mm;
-    border-bottom: 0.6pt solid #c7c7cc;
+    margin: 0 0 1.5mm;
+    padding-bottom: 0.4mm;
+    border-bottom: 1pt solid #000;
     font-family: inherit;
-    font-size: 11pt;
-    font-weight: 650;
-    letter-spacing: 0;
-    color: #1d1d1f;
+    font-size: 10.5pt;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.01em;
+    color: #000;
   }
   .sayfa :global(.cv-kayit + .cv-kayit) {
-    margin-top: 2.5mm;
+    margin-top: 1.5mm;
   }
   .sayfa :global(.cv-satir) {
     display: flex;
@@ -743,28 +745,20 @@ const KISISEL = [
     gap: 4mm;
   }
   .sayfa :global(.cv-baslik) {
-    font-weight: 600;
+    font-weight: 700;
   }
   .sayfa :global(.cv-tarih) {
     flex-shrink: 0;
-    color: #3a3a3c;
-  }
-  .sayfa :global(.cv-alt) {
-    margin: 0.5mm 0 0;
-    color: #3a3a3c;
   }
   .sayfa :global(ul) {
-    margin: 1mm 0 0;
-    padding-left: 4.5mm;
-  }
-  .sayfa :global(li + li) {
-    margin-top: 0.5mm;
+    margin: 0.5mm 0 0;
+    padding-left: 6mm;
   }
   .sayfa :global(p) {
     margin: 0;
   }
   .sayfa :global(.cv-beceri + .cv-beceri) {
-    margin-top: 1mm;
+    margin-top: 0.5mm;
   }
 
   @page {

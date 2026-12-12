@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { bosCv, ORNEK, cvYukle, maddeler, iletisim, dosyaAdi, BASLIKLAR, kayitDolu, yedekMi } from './cv.ts';
+import { bosCv, ORNEK, cvYukle, maddeler, iletisim, dosyaAdi, BASLIKLAR, kayitDolu, yedekMi, kayitBasligi } from './cv.ts';
 
 test('bosCv: diziler bos, dil tr', () => {
   const c = bosCv();
@@ -52,13 +52,23 @@ test('maddeler: isaretler ve bos satirlar temizlenir', () => {
   assert.deepEqual(maddeler('   '), []);
 });
 
-test('iletisim: bos olmayanlar sirayla', () => {
+test('iletisim: iki satir, bos olmayanlar sirayla', () => {
   const bos = bosCv().kisisel;
-  assert.deepEqual(iletisim({ ...bos, eposta: 'a@b.c', sehir: 'Sakarya' }), ['a@b.c', 'Sakarya']);
+  assert.deepEqual(iletisim({ ...bos, eposta: 'a@b.c', sehir: 'Sakarya' }), [['Sakarya', 'a@b.c']]);
   assert.deepEqual(
     iletisim({ ...bos, web: 'github.com/x', telefon: '0555', linkedin: ' linkedin.com/in/x ' }),
-    ['0555', 'linkedin.com/in/x', 'github.com/x'],
+    [['0555'], ['linkedin.com/in/x', 'github.com/x']],
   );
+  assert.deepEqual(iletisim({ ...bos, web: 'site.com' }), [['site.com']]);
+  assert.deepEqual(iletisim(bos), []);
+});
+
+test('kayitBasligi: projede parantez, digerlerinde virgul', () => {
+  const k = { baslik: 'Sakarya Üniversitesi', alt: 'EEM (Lisans)', tarih: '', maddeler: '' };
+  assert.equal(kayitBasligi(k, 'virgul'), 'Sakarya Üniversitesi, EEM (Lisans)');
+  assert.equal(kayitBasligi({ ...k, baslik: 'Kart', alt: 'KiCad, 2 katman' }, 'parantez'), 'Kart (KiCad, 2 katman)');
+  assert.equal(kayitBasligi({ ...k, alt: '  ' }, 'virgul'), 'Sakarya Üniversitesi');
+  assert.equal(kayitBasligi({ ...k, baslik: '' }, 'parantez'), 'EEM (Lisans)');
 });
 
 test('dosyaAdi: turkce harfler ascii, bosluk alt cizgi', () => {
