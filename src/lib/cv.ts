@@ -178,6 +178,13 @@ export const BASLIKLAR = {
   },
 } as const;
 
+const BILINEN = ['dil', 'kisisel', 'ozet', 'egitim', 'projeler', 'deneyim', 'beceriler', 'sertifikalar', 'diller'];
+
+// Yüklenen dosya gerçekten bir CV yedeği mi? Değilse mevcut CV'nin üstüne yazılmamalı.
+export function yedekMi(ham: unknown): boolean {
+  return nesne(ham) && BILINEN.some((k) => k in ham);
+}
+
 export function kayitDolu(k: Kayit): boolean {
   return KAYIT_ALANLAR.some((a) => k[a].trim() !== '');
 }

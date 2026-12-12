@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { bosCv, ORNEK, cvYukle, maddeler, iletisim, dosyaAdi, BASLIKLAR, kayitDolu } from './cv.ts';
+import { bosCv, ORNEK, cvYukle, maddeler, iletisim, dosyaAdi, BASLIKLAR, kayitDolu, yedekMi } from './cv.ts';
 
 test('bosCv: diziler bos, dil tr', () => {
   const c = bosCv();
@@ -77,4 +77,13 @@ test('BASLIKLAR: tr ve en', () => {
 test('kayitDolu: tum alanlar bossa false', () => {
   assert.equal(kayitDolu({ baslik: '', alt: '', tarih: '', maddeler: '  ' }), false);
   assert.equal(kayitDolu({ baslik: '', alt: '', tarih: '2024', maddeler: '' }), true);
+});
+
+test('yedekMi: yalnizca bilinen anahtari olan nesne yedek sayilir', () => {
+  assert.equal(yedekMi(JSON.parse(JSON.stringify(ORNEK))), true);
+  assert.equal(yedekMi({ kisisel: {} }), true);
+  assert.equal(yedekMi({ name: 'pkg', version: '1.0.0' }), false);
+  assert.equal(yedekMi([]), false);
+  assert.equal(yedekMi('x'), false);
+  assert.equal(yedekMi(null), false);
 });
