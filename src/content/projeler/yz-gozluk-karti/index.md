@@ -8,7 +8,7 @@ kapak: ./kapak.png
 kapakAlt: Kartın KiCad 3D görünümü. Sağ uçta Luckfox modülünün yeri, ortada butonlar ve IMU, solda USB-C şarj girişi.
 kapakDuzen: sigdir
 oneCikan: true
-sira: 1
+sira: 2
 etiketler: [KiCad, PCB, gömülü Linux, yapay zekâ]
 ---
 

@@ -6,7 +6,7 @@ yazar: refe
 durum: devam-ediyor
 kapak: ./kapak.png
 kapakAlt: "Devre Kapat oyununun tanıtım görseli: yeşil PCB zemin üzerinde pil ve lamba simgesi, yanında “Pilden lambaya yol kur, devreyi kapat.” yazısı."
-oneCikan: true
+oneCikan: false
 sira: 2
 etiketler: [oyun, HTML5, Android]
 baglantilar:
