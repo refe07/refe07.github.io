@@ -1,0 +1,154 @@
+---
+// Staj başvurularında paylaşılacak tek ekranlık özet: 30 saniyede okunacak şekilde.
+// Kişisel e-posta ve tam ad bu sayfada yer almaz; CV /cv formuyla istenir.
+import '../styles/prose.css';
+import { getEntry } from 'astro:content';
+import Temel from '../layouts/Temel.astro';
+import SayfaBasligi from '../components/SayfaBasligi.astro';
+import ProjeKart from '../components/ProjeKart.astro';
+import { SITE } from '../lib/site';
+
+const projeler = (await Promise.all([getEntry('projeler', 'esp32c3-kumanda'), getEntry('projeler', 'yz-gozluk-karti')])).filter(
+  (p) => p !== undefined,
+);
+
+const aciklama = 'Elektrik-Elektronik Mühendisliği 2. sınıf öğrencisiyim. 2027 yazı için zorunlu staj arıyorum.';
+---
+
+<Temel baslik="Staj için kısa özet" aciklama={aciklama}>
+  <SayfaBasligi baslik="Staj için kısa özet" aciklama={aciklama} />
+
+  <div class="kap izgara">
+    <div class="prose">
+      <h2>Kısaca</h2>
+      <p>
+        Ben Efe. Sakarya Üniversitesi'nde Elektrik-Elektronik Mühendisliği 2. sınıf öğrencisiyim. Donanım tarafına, özellikle
+        kart tasarımına ilgi duyuyorum. 2027 yazında 20 iş günlük zorunlu stajımı (Staj A) yapabileceğim bir yer arıyorum.
+      </p>
+
+      <h2>Neler yapabiliyorum?</h2>
+      <ul>
+        <li><strong>Şema ve PCB:</strong> KiCad'de şema çizimi, parça seçimi ve 2 katmanlı kart yerleşimi.</li>
+        <li>
+          <strong>Güç katları:</strong> buck DC-DC ve LDO regülatörler, MOSFET'li ters polarite koruması, Li-Po şarj devresi.
+        </li>
+        <li><strong>Mikrodenetleyici kartları:</strong> ESP32-C3 ve STM32 çevresinde kart tasarımı.</li>
+        <li><strong>RF temelleri:</strong> çip anten yerleşimi ve 50 Ω besleme hattı.</li>
+        <li><strong>Analog ve simülasyon:</strong> OPAMP devreleri, LTspice'ta tasarım ve deneme.</li>
+        <li><strong>Yazılım:</strong> temel seviyede C ve Python.</li>
+      </ul>
+      <p class="not">
+        Kartlarımın hiçbiri henüz üretilmedi. Tasarımları ve verdiğim kararları proje sayfalarında, yapay zekâdan
+        nerede destek aldığımla birlikte yazıyorum.
+      </p>
+
+      <h2>Öne çıkan işler</h2>
+    </div>
+
+    <aside class="iletisim" aria-labelledby="iletisim-baslik">
+      <h2 id="iletisim-baslik">İletişim</h2>
+      <p>CV'mi e-postayla gönderiyorum. Adresini bırakman yeterli.</p>
+      <a href="/cv/" class="dugme dugme--ana">CV'mi iste <span aria-hidden="true">→</span></a>
+      <ul>
+        <li><a href="https://linkedin.com/in/refedamlamaz">LinkedIn</a></li>
+        <li><a href={SITE.github}>GitHub</a></li>
+      </ul>
+    </aside>
+  </div>
+
+  <div class="kap isler">
+    {projeler.map((p) => <ProjeKart proje={p} />)}
+  </div>
+
+  <div class="kap alt">
+    <div class="prose">
+    <p>
+      Bir de Devre I dersi için LTspice'ta tasarladığım <a href="/lab/lifepo4-sarj-kontrol/">LiFePO4 şarj kontrol devresi</a> var:
+      fark yükselteçleri, zener referanslı komparatör ve türev alıcıyla kurulmuş, tek beslemeli bir OPAMP devresi. Bütün projeler <a href="/projeler">burada</a>.
+    </p>
+    </div>
+  </div>
+</Temel>
+
+<style>
+  .izgara {
+    display: grid;
+    gap: var(--s-6);
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  @media (min-width: 960px) {
+    .izgara {
+      grid-template-columns: minmax(0, 1fr) 300px;
+      align-items: start;
+    }
+  }
+
+  .not {
+    color: var(--metin-2);
+    font-size: var(--t-sm);
+  }
+
+  .iletisim {
+    padding: var(--s-5);
+    border: 1px solid var(--kenar);
+    border-radius: var(--radius-l);
+    background: color-mix(in srgb, var(--yuzey) 60%, transparent);
+  }
+
+  @media (min-width: 960px) {
+    .iletisim {
+      position: sticky;
+      top: calc(var(--s-7) + 48px);
+    }
+  }
+
+  .iletisim h2 {
+    margin: 0 0 var(--s-2);
+    font-family: var(--font-baslik);
+    font-size: var(--t-lg);
+    font-weight: 560;
+  }
+
+  .iletisim p {
+    margin: 0 0 var(--s-4);
+    color: var(--metin-2);
+    font-size: var(--t-sm);
+  }
+
+  .iletisim ul {
+    list-style: none;
+    margin: var(--s-4) 0 0;
+    padding: 0;
+    display: flex;
+    gap: var(--s-4);
+  }
+
+  .iletisim ul a {
+    color: var(--metin-2);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  .iletisim ul a:hover {
+    color: var(--vurgu);
+  }
+
+  .isler {
+    display: grid;
+    gap: var(--s-5);
+    grid-template-columns: minmax(0, 1fr);
+    margin-top: var(--s-5);
+  }
+
+  @media (min-width: 720px) {
+    .isler {
+      grid-template-columns: 1fr 1fr;
+    }
+  }
+
+  .alt {
+    margin-top: var(--s-6);
+    margin-bottom: var(--s-8);
+  }
+</style>

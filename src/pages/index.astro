@@ -1,57 +1,42 @@
 ---
-import { getCollection } from 'astro:content';
 import Temel from '../layouts/Temel.astro';
 import Hero from '../components/Hero.astro';
 import ProjeKart from '../components/ProjeKart.astro';
 import YaziListesi from '../components/YaziListesi.astro';
-import { oneCikanProjeler, sonYazilar, yazilar } from '../lib/icerik';
+import { oneCikanProjeler, sonYazilar } from '../lib/icerik';
 
 const projeler = await oneCikanProjeler();
 const son = await sonYazilar(5);
-const [tumProje, lab, yz, gunc, kaynak] = await Promise.all([
-  yazilar('projeler'),
-  yazilar('lab'),
-  yazilar('yapayZeka'),
-  yazilar('guncellemeler'),
-  getCollection('kaynaklar'),
-]);
-
-const sayilar = `${tumProje.length} proje · ${lab.length} lab notu · ${yz.length + gunc.length} yazı`;
-
 const bolumler = [
   {
     ad: 'Lab notları',
     yol: '/lab',
     aciklama: 'Kurduğum devreler: şema, malzeme listesi, ölçümler ve fotoğraflar.',
-    sayi: `${lab.length} not`,
     ikon: 'M2 12h4l2-6 3 12 3-9 2 3h6',
   },
   {
     ad: 'Yapay zekâ',
     yol: '/yapay-zeka',
     aciklama: 'Yapay zekâ araçlarıyla yaptıklarım ve denediklerim.',
-    sayi: `${yz.length} yazı`,
     ikon: 'M12 3.5v3M12 17.5v3M3.5 12h3M17.5 12h3M8 8h8v8H8zM11 11h2v2h-2z',
   },
   {
     ad: 'Güncellemeler',
     yol: '/guncellemeler',
     aciklama: 'Teknoloji dünyasından ilgimi çeken kısa notlar.',
-    sayi: `${gunc.length} yazı`,
     ikon: 'M12 20V10M8.5 6.5a5 5 0 0 1 7 0M5.6 3.6a9 9 0 0 1 12.8 0M12 10h.01',
   },
   {
     ad: 'Kaynaklar',
     yol: '/kaynaklar',
     aciklama: 'İşime yarayan siteler, arşivler ve araçlar.',
-    sayi: `${kaynak.length} bağlantı`,
     ikon: 'M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1',
   },
 ];
 ---
 
 <Temel>
-  <Hero sayilar={sayilar} />
+  <Hero />
 
   <section class="bolum kap" aria-labelledby="projeler-baslik">
     <div class="bolum-bas">
@@ -93,7 +78,6 @@ const bolumler = [
               </svg>
               <span class="karo-ad">{b.ad}</span>
               <span class="karo-aciklama">{b.aciklama}</span>
-              <span class="karo-sayi mono">{b.sayi}</span>
             </a>
           </li>
         ))
@@ -180,8 +164,4 @@ const bolumler = [
     flex: 1;
   }
 
-  .karo-sayi {
-    color: var(--metin-2);
-    margin-top: var(--s-3);
-  }
 </style>

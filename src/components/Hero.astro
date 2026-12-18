@@ -1,8 +1,4 @@
 ---
-interface Props {
-  sayilar: string;
-}
-const { sayilar } = Astro.props;
 ---
 
 <section class="hero" aria-labelledby="hero-baslik">
@@ -67,10 +63,8 @@ const { sayilar } = Astro.props;
 
     <div class="eylemler anim" style="--g: 420ms">
       <a href="/projeler" class="dugme dugme--ana">Projelere göz at <span class="ok" aria-hidden="true">→</span></a>
-      <a href="/lab" class="dugme">Lab notları</a>
+      <a href="/staj" class="dugme">Staj için özet</a>
     </div>
-
-    <p class="sayac mono anim" style="--g: 520ms">{sayilar}</p>
   </div>
 </section>
 
@@ -184,11 +178,6 @@ const { sayilar } = Astro.props;
     flex-wrap: wrap;
     gap: var(--s-3);
     margin-top: var(--s-6);
-  }
-
-  .sayac {
-    margin-top: var(--s-6);
-    color: var(--metin-2);
   }
 
   /* Yazıların yumuşakça belirmesi */
